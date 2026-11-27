@@ -29,7 +29,7 @@ return new class extends Migration
                 'Sorteren bij verzamelpunt',
                 'Klaarzetten bij verzamelpunt',
                 'Onderweg met koerier naar klant',
-                'Afgeleverd bij klant (of bij buren / ophaalpunt)'
+                'Afgeleverd bij klant (of bij buren / ophaalpunt)',
             ])->default('Besteld (= betaald)');
             $table->string('color');
             $table->timestamps();
