@@ -11,8 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('retours', function (Blueprint $table) {
+        Schema::create('api_keys', function (Blueprint $table) {
             $table->id();
+            $table->string('name');
+            $table->char('key_hash', 64)->unique();
+            $table->dateTime('last_used_at')->nullable();
+            $table->dateTime('revoked_at')->nullable();
             $table->timestamps();
         });
     }
@@ -22,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('retours');
+        Schema::dropIfExists('api_keys');
     }
 };

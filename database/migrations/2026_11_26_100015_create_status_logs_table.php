@@ -11,8 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('package_tasks', function (Blueprint $table) {
+        Schema::create('status_logs', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('package_id')->constrained()->onDelete('cascade');
+            $table->foreignId('status_id')->constrained()->onDelete('cascade');
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->enum('source', ['system', 'employee']);
             $table->timestamps();
         });
     }
@@ -22,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('package_tasks');
+        Schema::dropIfExists('status_logs');
     }
 };

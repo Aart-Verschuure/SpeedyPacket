@@ -11,8 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('price_rates', function (Blueprint $table) {
+        Schema::create('postcode_ranges', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('province_id')->constrained()->onDelete('cascade');
+            $table->smallInteger('from');
+            $table->smallInteger('to');
             $table->timestamps();
         });
     }
@@ -22,6 +25,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('price_rates');
+        Schema::dropIfExists('postcode_ranges');
     }
 };

@@ -13,6 +13,12 @@ return new class extends Migration
     {
         Schema::create('storage_locations', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('distribution_center_id')->constrained()->onDelete('cascade');
+            $table->foreignId('province_id')->constrained()->onDelete('cascade');
+            $table->enum('side', ['left', 'right']);
+            $table->tinyInteger('rack');
+            $table->tinyInteger('shelf');
+            $table->tinyInteger('capacity');
             $table->timestamps();
         });
     }

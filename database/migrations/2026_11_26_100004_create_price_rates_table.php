@@ -11,8 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('api_keys', function (Blueprint $table) {
+        Schema::create('price_rates', function (Blueprint $table) {
             $table->id();
+            $table->decimal('max_weight_kg', 8, 2);
+            $table->smallInteger('max_size_cm');
+            $table->decimal('price', 8, 2);
             $table->timestamps();
         });
     }
@@ -22,6 +25,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('api_keys');
+        Schema::dropIfExists('price_rates');
     }
 };
