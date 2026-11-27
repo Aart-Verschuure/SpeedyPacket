@@ -85,6 +85,92 @@ export default function Profile({
                                 />
                             </div>
 
+                            <div className="grid gap-4 border-t pt-6">
+                                <Heading
+                                    variant="small"
+                                    title="Adres"
+                                    description="Je adres als afzender van pakketten (optioneel)"
+                                />
+
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="street">Straat</Label>
+                                        <Input
+                                            id="street"
+                                            name="street"
+                                            defaultValue={
+                                                auth.user.street ?? ''
+                                            }
+                                            autoComplete="street-address"
+                                            placeholder="Kerkstraat"
+                                        />
+                                        <InputError message={errors.street} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="house_number">
+                                            Huisnummer
+                                        </Label>
+                                        <Input
+                                            id="house_number"
+                                            name="house_number"
+                                            defaultValue={
+                                                auth.user.house_number ?? ''
+                                            }
+                                            autoComplete="off"
+                                            placeholder="12a"
+                                        />
+                                        <InputError
+                                            message={errors.house_number}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="postalcode">
+                                            Postcode
+                                        </Label>
+                                        <Input
+                                            id="postalcode"
+                                            name="postalcode"
+                                            defaultValue={
+                                                auth.user.postalcode ?? ''
+                                            }
+                                            autoComplete="postal-code"
+                                            placeholder="1234 AB"
+                                        />
+                                        <InputError
+                                            message={errors.postalcode}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="city">Plaats</Label>
+                                        <Input
+                                            id="city"
+                                            name="city"
+                                            defaultValue={auth.user.city ?? ''}
+                                            autoComplete="address-level2"
+                                            placeholder="Amsterdam"
+                                        />
+                                        <InputError message={errors.city} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="phone_number">
+                                            Telefoonnummer
+                                        </Label>
+                                        <Input
+                                            id="phone_number"
+                                            name="phone_number"
+                                            defaultValue={
+                                                auth.user.phone_number ?? ''
+                                            }
+                                            autoComplete="tel"
+                                            placeholder="06 12345678"
+                                        />
+                                        <InputError
+                                            message={errors.phone_number}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
                             {mustVerifyEmail &&
                                 auth.user.email_verified_at === null && (
                                     <div>

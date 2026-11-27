@@ -2,9 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\package;
+use App\Policies\PackagePolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -24,6 +28,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Gate::policy(package::class, PackagePolicy::class);
+
+        // Nederlandse URL's, bijvoorbeeld /zendingen/nieuw en /zendingen/1/bewerken.
+        Route::resourceVerbs(['create' => 'nieuw', 'edit' => 'bewerken']);
     }
 
     /**

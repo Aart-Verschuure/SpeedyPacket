@@ -17,6 +17,10 @@ import {
     X,
 } from 'lucide-react';
 import { useState } from 'react';
+import Chatbot from '@/components/chatbot';
+import packages from '@/routes/packages';
+import pickupPoints from '@/routes/pickup-points';
+import retours from '@/routes/retours';
 import { dashboard, login, register, volgen } from '@/routes';
 
 const navItems = [
@@ -38,19 +42,19 @@ const quickActions = [
         icon: Send,
         title: 'Pakket versturen',
         text: 'Meld je pakket online aan en print het verzendlabel.',
-        href: '#versturen',
+        href: packages.create().url,
     },
     {
         icon: RotateCcw,
         title: 'Retour aanmelden',
         text: 'Stuur een pakket eenvoudig terug naar de afzender.',
-        href: '#service',
+        href: retours.index().url,
     },
     {
         icon: MapPin,
         title: 'Ophaalpunt vinden',
         text: 'Niet thuis? Haal je pakket op bij een punt in de buurt.',
-        href: '#service',
+        href: pickupPoints.index().url,
     },
 ];
 
@@ -363,11 +367,7 @@ export default function Welcome() {
                                             {r.price}
                                         </p>
                                         <Link
-                                            href={
-                                                auth.user
-                                                    ? dashboard()
-                                                    : register()
-                                            }
+                                            href={packages.create()}
                                             className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900"
                                         >
                                             Verstuur dit pakket
@@ -597,6 +597,8 @@ export default function Welcome() {
                         </p>
                     </div>
                 </footer>
+
+                <Chatbot />
             </div>
         </>
     );

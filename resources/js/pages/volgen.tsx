@@ -1,43 +1,43 @@
 import { Form, Head } from '@inertiajs/react';
-import { PackageSearch, Search } from 'lucide-react';
+import { PackageSearch, Search, ShieldCheck } from 'lucide-react';
+import InputError from '@/components/input-error';
+import PackageProgress from '@/components/package-progress';
+import PackageStatusBadge from '@/components/package-status-badge';
+import StatusTimeline from '@/components/status-timeline';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import type { StatusLog, TimeSlot } from '@/lib/packages';
+import { deliveredToLabels, timeSlotLabels } from '@/lib/packages';
 import { volgen } from '@/routes';
-
-type StatusLog = {
-    id: number;
-    status: string | null;
-    phase: string | null;
-    date: string | null;
-};
 
 type TrackedPackage = {
     tracking_code: string;
-    package_number: string;
-    status: string | null;
-    status_color: string | null;
+    status: string;
+    status_color: string;
+    step: number;
+    total_steps: number;
+    city: string;
+    time_slot: TimeSlot;
     expected_delivery_date: string | null;
     delivered_at: string | null;
     delivered_to: string | null;
-    weight_kg: string;
     logs: StatusLog[];
 };
 
-const deliveredToLabels: Record<string, string> = {
-    receiver: 'Ontvanger',
-    neighbor: 'Buren',
-    returned: 'Retour afzender',
-    broken: 'Beschadigd',
-    package_pickup: 'Ophaalpunt',
+type Props = {
+    code: string;
+    postcode: string;
+    searched: boolean;
+    package: TrackedPackage | null;
 };
 
 export default function Volgen({
     code,
+    postcode,
+    searched,
     package: pkg,
-}: {
-    code: string;
-    package: TrackedPackage | null;
-}) {
+}: Props) {
     return (
         <>
             <Head title="Pakket volgen" />
@@ -46,38 +46,72 @@ export default function Volgen({
                 <div>
                     <h1 className="text-2xl font-bold">Pakket volgen</h1>
                     <p className="text-sm text-muted-foreground">
-                        Vul je trackingcode in om te zien waar je pakket is.
+                        Vul je trackingcode en de postcode van het bezorgadres
+                        in.
                     </p>
                 </div>
 
                 <Form
                     action={volgen()}
                     method="get"
-                    className="flex flex-col gap-2 sm:flex-row"
+                    className="grid gap-4 rounded-xl border p-6"
                 >
-                    <div className="relative flex-1">
-                        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            name="code"
-                            defaultValue={code}
-                            placeholder="Bijv. 3SPKT1234567890"
-                            className="pl-9"
-                            aria-label="Trackingcode"
-                            required
-                        />
-                    </div>
-                    <Button type="submit">Volgen</Button>
+                    {({ errors, processing }) => (
+                        <>
+                            <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="code">Trackingcode</Label>
+                                    <div className="relative">
+                                        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                                        <Input
+                                            id="code"
+                                            name="code"
+                                            defaultValue={code}
+                                            placeholder="Bijv. SP123456789012"
+                                            className="pl-9 font-mono"
+                                            required
+                                        />
+                                    </div>
+                                    <InputError message={errors.code} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="postcode">Postcode</Label>
+                                    <Input
+                                        id="postcode"
+                                        name="postcode"
+                                        defaultValue={postcode}
+                                        placeholder="1234 AB"
+                                        required
+                                    />
+                                    <InputError message={errors.postcode} />
+                                </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                                    <ShieldCheck className="size-4 text-[#3753a2]" />
+                                    De postcode is een extra controle, zodat
+                                    alleen jij je pakket kunt volgen.
+                                </p>
+                                <Button
+                                    type="submit"
+                                    className="bg-[#3753a2] text-white hover:bg-[#2c4485]"
+                                    disabled={processing}
+                                >
+                                    Volgen
+                                </Button>
+                            </div>
+                        </>
+                    )}
                 </Form>
 
-                {code !== '' && !pkg && (
+                {searched && !pkg && code !== '' && postcode !== '' && (
                     <div className="rounded-xl border border-dashed p-8 text-center">
                         <PackageSearch className="mx-auto size-10 text-muted-foreground" />
-                        <p className="mt-3 font-medium">
-                            Geen pakket gevonden met trackingcode{' '}
-                            <span className="font-mono">{code}</span>
-                        </p>
+                        <p className="mt-3 font-medium">Geen pakket gevonden</p>
                         <p className="text-sm text-muted-foreground">
-                            Controleer de code en probeer het opnieuw.
+                            De combinatie van trackingcode en postcode klopt
+                            niet. Controleer beide en probeer het opnieuw.
                         </p>
                     </div>
                 )}
@@ -93,21 +127,17 @@ export default function Volgen({
                                     {pkg.tracking_code}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                    Pakketnummer {pkg.package_number} ·{' '}
-                                    {pkg.weight_kg} kg
+                                    Bezorging in {pkg.city}
                                 </p>
                             </div>
-                            {pkg.status && (
-                                <span
-                                    className="rounded-full px-3 py-1 text-sm font-semibold text-white"
-                                    style={{
-                                        backgroundColor:
-                                            pkg.status_color ?? '#3753a2',
-                                    }}
-                                >
-                                    {pkg.status}
-                                </span>
-                            )}
+                            <PackageStatusBadge
+                                status={pkg.status}
+                                color={pkg.status_color}
+                            />
+                        </div>
+
+                        <div className="border-b p-6">
+                            <PackageProgress step={pkg.step} />
                         </div>
 
                         <div className="grid gap-4 border-b p-6 sm:grid-cols-2">
@@ -122,6 +152,11 @@ export default function Volgen({
                                         pkg.expected_delivery_date ??
                                         'Nog niet bekend'}
                                 </p>
+                                {!pkg.delivered_at && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {timeSlotLabels[pkg.time_slot]}
+                                    </p>
+                                )}
                             </div>
                             {pkg.delivered_to && (
                                 <div>
@@ -137,35 +172,10 @@ export default function Volgen({
                         </div>
 
                         <div className="p-6">
-                            <h2 className="font-semibold">
+                            <h2 className="mb-4 font-semibold">
                                 Statusgeschiedenis
                             </h2>
-                            {pkg.logs.length === 0 ? (
-                                <p className="mt-2 text-sm text-muted-foreground">
-                                    Er zijn nog geen statusupdates.
-                                </p>
-                            ) : (
-                                <ol className="mt-4 space-y-4 border-l pl-6">
-                                    {pkg.logs.map((log, i) => (
-                                        <li key={log.id} className="relative">
-                                            <span
-                                                className={
-                                                    'absolute top-1.5 -left-[1.95rem] size-3 rounded-full ' +
-                                                    (i === 0
-                                                        ? 'bg-[#3753a2]'
-                                                        : 'bg-muted-foreground/40')
-                                                }
-                                            />
-                                            <p className="font-medium">
-                                                {log.phase ?? log.status}
-                                            </p>
-                                            <p className="text-sm text-muted-foreground">
-                                                {log.date}
-                                            </p>
-                                        </li>
-                                    ))}
-                                </ol>
-                            )}
+                            <StatusTimeline logs={pkg.logs} />
                         </div>
                     </div>
                 )}
