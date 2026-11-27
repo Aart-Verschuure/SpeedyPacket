@@ -10,7 +10,7 @@ class TripController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(): void
     {
         //
     }
@@ -18,7 +18,7 @@ class TripController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(): void
     {
         //
     }
@@ -26,7 +26,7 @@ class TripController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request): void
     {
         //
     }
@@ -34,7 +34,7 @@ class TripController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(trip $trip)
+    public function show(trip $trip): void
     {
         //
     }
@@ -42,7 +42,7 @@ class TripController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(trip $trip)
+    public function edit(trip $trip): void
     {
         //
     }
@@ -50,7 +50,7 @@ class TripController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, trip $trip)
+    public function update(Request $request, trip $trip): void
     {
         //
     }
@@ -58,7 +58,7 @@ class TripController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(trip $trip)
+    public function destroy(trip $trip): void
     {
         //
     }

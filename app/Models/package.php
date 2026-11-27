@@ -13,11 +13,17 @@ class package extends Model
         'delivered_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<status, $this>
+     */
     public function status(): BelongsTo
     {
         return $this->belongsTo(status::class);
     }
 
+    /**
+     * @return HasMany<status_log, $this>
+     */
     public function statusLogs(): HasMany
     {
         return $this->hasMany(status_log::class);
