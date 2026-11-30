@@ -5,14 +5,23 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
+ * Een bestelling. Bij een bestelling van een ontvanger met account is
+ * user_id de ontvanger; meldt een verzender een pakket aan voor iemand
+ * zonder account, dan is user_id leeg en staat het e-mailadres in
+ * receiver_email.
+ *
  * @property int $id
- * @property int $user_id
+ * @property int|null $user_id
  * @property Carbon $order_date
  * @property bool $is_paid
  * @property string $receiver_name
+ * @property string|null $receiver_email
+ * @property string|null $receiver_phone
+ * @property string|null $description
  * @property string $delivery_street
  * @property string $delivery_house_number
  * @property string $delivery_city
@@ -20,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $desired_delivery_date
  * @property string $time_slot
  * @property string $status
+ * @property-read User|null $user
  */
 class order extends Model
 {
@@ -30,6 +40,9 @@ class order extends Model
         'order_date',
         'is_paid',
         'receiver_name',
+        'receiver_email',
+        'receiver_phone',
+        'description',
         'delivery_street',
         'delivery_house_number',
         'delivery_city',
@@ -46,6 +59,16 @@ class order extends Model
     ];
 
     /**
+     * Het bezorgadres op één regel.
+     */
+    public function addressLine(): string
+    {
+        return "{$this->delivery_street} {$this->delivery_house_number}, {$this->delivery_postal_code} {$this->delivery_city}";
+    }
+
+    /**
+     * De ontvanger (als die een account heeft).
+     *
      * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
@@ -59,5 +82,15 @@ class order extends Model
     public function packages(): HasMany
     {
         return $this->hasMany(package::class);
+    }
+
+    /**
+     * Een bestelling heeft in deze applicatie één pakket.
+     *
+     * @return HasOne<package, $this>
+     */
+    public function package(): HasOne
+    {
+        return $this->hasOne(package::class);
     }
 }

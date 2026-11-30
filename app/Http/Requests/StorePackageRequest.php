@@ -2,16 +2,18 @@
 
 namespace App\Http\Requests;
 
-use App\Models\price_rate;
+use App\Http\Requests\Concerns\ValidatesMeasurements;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Validator;
 
 /**
- * Validatie bij het versturen van een nieuw pakket: de bezorggegevens
+ * Validatie als de verzender zelf een pakket aanmeldt: de bezorggegevens
  * plus het gewicht en de afmetingen van het pakket.
  */
 class StorePackageRequest extends PackageDeliveryRequest
 {
+    use ValidatesMeasurements;
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -19,10 +21,9 @@ class StorePackageRequest extends PackageDeliveryRequest
     {
         return [
             ...parent::rules(),
-            'weight_kg' => ['required', 'numeric', 'min:0.1', 'max:23'],
-            'length_cm' => ['required', 'integer', 'min:1', 'max:175'],
-            'width_cm' => ['required', 'integer', 'min:1', 'max:175'],
-            'height_cm' => ['required', 'integer', 'min:1', 'max:175'],
+            // Hierheen sturen we de e-mail met de track & trace-code.
+            'receiver_email' => ['nullable', 'email', 'max:255'],
+            ...$this->measurementRules(),
         ];
     }
 
@@ -33,29 +34,8 @@ class StorePackageRequest extends PackageDeliveryRequest
     {
         return [
             ...parent::after(),
-            function (Validator $validator): void {
-                if ($validator->errors()->hasAny(['weight_kg', 'length_cm', 'width_cm', 'height_cm'])) {
-                    return;
-                }
-
-                if ($this->priceRate() === null) {
-                    $validator->errors()->add('weight_kg', 'Dit pakket is te groot of te zwaar om te versturen.');
-                }
-            },
+            fn (Validator $validator) => $this->checkPriceRate($validator),
         ];
-    }
-
-    /**
-     * Het tarief dat bij het gewicht en de afmetingen past.
-     */
-    public function priceRate(): ?price_rate
-    {
-        return price_rate::forPackage(
-            (float) $this->input('weight_kg'),
-            $this->integer('length_cm'),
-            $this->integer('width_cm'),
-            $this->integer('height_cm'),
-        );
     }
 
     /**
@@ -65,10 +45,21 @@ class StorePackageRequest extends PackageDeliveryRequest
     {
         return [
             ...parent::attributes(),
-            'weight_kg' => 'gewicht',
-            'length_cm' => 'lengte',
-            'width_cm' => 'breedte',
-            'height_cm' => 'hoogte',
+            'receiver_email' => 'e-mailadres ontvanger',
+            ...$this->measurementAttributes(),
         ];
+    }
+
+    /**
+     * Alleen de bezorggegevens (zonder e-mailadres en afmetingen).
+     *
+     * @return array<string, mixed>
+     */
+    public function deliveryData(): array
+    {
+        $data = parent::deliveryData();
+        unset($data['receiver_email'], $data['weight_kg'], $data['length_cm'], $data['width_cm'], $data['height_cm']);
+
+        return $data;
     }
 }

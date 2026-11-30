@@ -19,9 +19,14 @@ type Props = {
         total: number;
     };
     search: string;
+    toRegister: number;
 };
 
-export default function PackagesIndex({ packages: list, search }: Props) {
+export default function PackagesIndex({
+    packages: list,
+    search,
+    toRegister,
+}: Props) {
     return (
         <>
             <Head title="Mijn zendingen" />
@@ -31,7 +36,8 @@ export default function PackagesIndex({ packages: list, search }: Props) {
                     <div>
                         <h1 className="text-2xl font-bold">Mijn zendingen</h1>
                         <p className="text-sm text-muted-foreground">
-                            Alle pakketten die je hebt verstuurd.
+                            Alle pakketten die je hebt aangemeld of die bij je
+                            besteld zijn.
                         </p>
                     </div>
                     <Button
@@ -40,10 +46,21 @@ export default function PackagesIndex({ packages: list, search }: Props) {
                     >
                         <Link href={packages.create()}>
                             <Send />
-                            Pakket versturen
+                            Pakket aanmelden
                         </Link>
                     </Button>
                 </div>
+
+                {toRegister > 0 && (
+                    <p className="rounded-lg border-2 border-orange-300 bg-orange-50 p-4 text-sm font-medium dark:bg-orange-500/10">
+                        Er{' '}
+                        {toRegister === 1
+                            ? 'is 1 nieuwe bestelling'
+                            : `zijn ${toRegister} nieuwe bestellingen`}{' '}
+                        die je nog moet aanmelden. Ze staan hieronder met het
+                        label “Aanmelden”.
+                    </p>
+                )}
 
                 <Form
                     action={packages.index()}
@@ -71,7 +88,7 @@ export default function PackagesIndex({ packages: list, search }: Props) {
                         <p className="mt-3 font-medium">
                             {search
                                 ? `Geen zendingen gevonden voor "${search}"`
-                                : 'Je hebt nog geen pakketten verstuurd'}
+                                : 'Je hebt nog geen pakketten aangemeld'}
                         </p>
                     </div>
                 ) : (
@@ -119,10 +136,16 @@ export default function PackagesIndex({ packages: list, search }: Props) {
                                             {p.desired_delivery_date}
                                         </td>
                                         <td className="p-3">
-                                            <PackageStatusBadge
-                                                status={p.status}
-                                                color={p.status_color}
-                                            />
+                                            {p.needs_registration ? (
+                                                <span className="rounded-full bg-orange-500 px-2.5 py-0.5 text-xs font-semibold text-white">
+                                                    Aanmelden
+                                                </span>
+                                            ) : (
+                                                <PackageStatusBadge
+                                                    status={p.status}
+                                                    color={p.status_color}
+                                                />
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

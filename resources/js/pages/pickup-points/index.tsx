@@ -32,7 +32,8 @@ export default function PickupPointsIndex({ postcode, points }: Props) {
                     <h1 className="text-2xl font-bold">Ophaalpunt vinden</h1>
                     <p className="text-sm text-muted-foreground">
                         Vul je postcode in en zie de ophaalpunten bij jou in de
-                        buurt. Hier kun je ook retourpakketten afgeven.
+                        buurt. Niet thuis? Dan kan de koerier je pakket hier
+                        afleveren.
                     </p>
                 </div>
 

@@ -57,11 +57,11 @@ export default function TwoFactorRecoveryCodes({
             <CardHeader>
                 <CardTitle className="flex gap-3">
                     <LockKeyhole className="size-4" aria-hidden="true" />
-                    2FA recovery codes
+                    Herstelcodes
                 </CardTitle>
                 <CardDescription>
-                    Recovery codes let you regain access if you lose your 2FA
-                    device. Store them in a secure password manager.
+                    Met een herstelcode kom je weer in je account als je je
+                    telefoon kwijt bent. Bewaar de codes op een veilige plek.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -76,7 +76,8 @@ export default function TwoFactorRecoveryCodes({
                             className="size-4"
                             aria-hidden="true"
                         />
-                        {codesAreVisible ? 'Hide' : 'View'} recovery codes
+                        Herstelcodes{' '}
+                        {codesAreVisible ? 'verbergen' : 'bekijken'}
                     </Button>
 
                     {canRegenerateCodes && (
@@ -112,7 +113,7 @@ export default function TwoFactorRecoveryCodes({
                                     ref={codesSectionRef}
                                     className="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
                                     role="list"
-                                    aria-label="Recovery codes"
+                                    aria-label="Herstelcodes"
                                 >
                                     {recoveryCodesList.length ? (
                                         recoveryCodesList.map((code, index) => (
@@ -127,7 +128,7 @@ export default function TwoFactorRecoveryCodes({
                                     ) : (
                                         <div
                                             className="space-y-2"
-                                            aria-label="Loading recovery codes"
+                                            aria-label="Herstelcodes laden"
                                         >
                                             {Array.from(
                                                 { length: 8 },
@@ -145,13 +146,12 @@ export default function TwoFactorRecoveryCodes({
 
                                 <div className="text-xs text-muted-foreground select-none">
                                     <p id="regenerate-warning">
-                                        Each recovery code can be used once to
-                                        access your account and will be removed
-                                        after use. If you need more, click{' '}
+                                        Elke herstelcode werkt maar één keer.
+                                        Heb je meer nodig? Klik dan hierboven op{' '}
                                         <span className="font-bold">
-                                            Regenerate codes
-                                        </span>{' '}
-                                        above.
+                                            Nieuwe codes maken
+                                        </span>
+                                        .
                                     </p>
                                 </div>
                             </>

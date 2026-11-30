@@ -36,6 +36,7 @@ export type PackageSummary = {
     time_slot: TimeSlot;
     created_at: string | null;
     is_delivered: boolean;
+    needs_registration?: boolean;
 };
 
 export type DeliveryData = {
@@ -97,3 +98,30 @@ export function tomorrow(): string {
 
     return date.toISOString().slice(0, 10);
 }
+
+export type Deviation = {
+    id: number;
+    type: string;
+    date: string | null;
+    notes?: string | null;
+    by?: string;
+};
+
+export type RetourInfo = {
+    requested_at: string;
+    cost?: string;
+    is_paid: boolean;
+    stage: string;
+};
+
+export type PaginationLink = {
+    url: string | null;
+    label: string;
+    active: boolean;
+};
+
+export type Paginated<T> = {
+    data: T[];
+    links: PaginationLink[];
+    total: number;
+};

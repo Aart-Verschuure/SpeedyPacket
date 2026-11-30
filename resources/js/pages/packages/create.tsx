@@ -2,6 +2,8 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { Info } from 'lucide-react';
 import { useState } from 'react';
 import DeliveryFields from '@/components/delivery-fields';
+import type { PackageSize } from '@/components/package-size-fields';
+import PackageSizeFields from '@/components/package-size-fields';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,14 +19,8 @@ type Props = {
     sender: { name: string; address: string | null };
 };
 
-const dimensionFields = [
-    { name: 'length_cm', label: 'Lengte (cm)' },
-    { name: 'width_cm', label: 'Breedte (cm)' },
-    { name: 'height_cm', label: 'Hoogte (cm)' },
-] as const;
-
 export default function PackagesCreate({ rates, sender }: Props) {
-    const [size, setSize] = useState({
+    const [size, setSize] = useState<PackageSize>({
         weight_kg: '',
         length_cm: '',
         width_cm: '',
@@ -42,10 +38,10 @@ export default function PackagesCreate({ rates, sender }: Props) {
 
     return (
         <>
-            <Head title="Pakket versturen" />
+            <Head title="Pakket aanmelden" />
 
             <div className="mx-auto w-full max-w-5xl p-4">
-                <h1 className="text-2xl font-bold">Pakket versturen</h1>
+                <h1 className="text-2xl font-bold">Pakket aanmelden</h1>
                 <p className="text-sm text-muted-foreground">
                     Vul de gegevens van de ontvanger en het pakket in.
                 </p>
@@ -59,67 +55,30 @@ export default function PackagesCreate({ rates, sender }: Props) {
                             <div className="grid gap-6 rounded-xl border p-6">
                                 <DeliveryFields errors={errors} />
 
-                                <section className="grid gap-4">
-                                    <h2 className="font-semibold">Pakket</h2>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="receiver_email">
+                                        E-mailadres ontvanger
+                                    </Label>
+                                    <Input
+                                        id="receiver_email"
+                                        name="receiver_email"
+                                        type="email"
+                                        placeholder="naam@voorbeeld.nl"
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        Hierheen sturen we de e-mail met de
+                                        track & trace-code.
+                                    </p>
+                                    <InputError
+                                        message={errors.receiver_email}
+                                    />
+                                </div>
 
-                                    <div className="grid gap-2 sm:max-w-xs">
-                                        <Label htmlFor="weight_kg">
-                                            Gewicht (kg)
-                                        </Label>
-                                        <Input
-                                            id="weight_kg"
-                                            name="weight_kg"
-                                            type="number"
-                                            step="0.1"
-                                            min="0.1"
-                                            max="23"
-                                            placeholder="2,5"
-                                            value={size.weight_kg}
-                                            onChange={(e) =>
-                                                setSize({
-                                                    ...size,
-                                                    weight_kg: e.target.value,
-                                                })
-                                            }
-                                            required
-                                        />
-                                        <InputError
-                                            message={errors.weight_kg}
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-4 sm:grid-cols-3">
-                                        {dimensionFields.map((field) => (
-                                            <div
-                                                key={field.name}
-                                                className="grid gap-2"
-                                            >
-                                                <Label htmlFor={field.name}>
-                                                    {field.label}
-                                                </Label>
-                                                <Input
-                                                    id={field.name}
-                                                    name={field.name}
-                                                    type="number"
-                                                    min="1"
-                                                    max="175"
-                                                    value={size[field.name]}
-                                                    onChange={(e) =>
-                                                        setSize({
-                                                            ...size,
-                                                            [field.name]:
-                                                                e.target.value,
-                                                        })
-                                                    }
-                                                    required
-                                                />
-                                                <InputError
-                                                    message={errors[field.name]}
-                                                />
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
+                                <PackageSizeFields
+                                    size={size}
+                                    onChange={setSize}
+                                    errors={errors}
+                                />
                             </div>
 
                             {/* Samenvatting */}
@@ -178,7 +137,7 @@ export default function PackagesCreate({ rates, sender }: Props) {
                                     disabled={processing}
                                 >
                                     {processing && <Spinner />}
-                                    Bestellen en betalen
+                                    Pakket aanmelden
                                 </Button>
                                 <Button
                                     asChild
@@ -201,6 +160,6 @@ export default function PackagesCreate({ rates, sender }: Props) {
 PackagesCreate.layout = {
     breadcrumbs: [
         { title: 'Mijn zendingen', href: packages.index() },
-        { title: 'Pakket versturen', href: packages.create() },
+        { title: 'Pakket aanmelden', href: packages.create() },
     ],
 };

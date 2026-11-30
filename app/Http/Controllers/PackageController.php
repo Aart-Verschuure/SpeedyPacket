@@ -3,25 +3,36 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PackageDeliveryRequest;
+use App\Http\Requests\PackageMeasurementsRequest;
 use App\Http\Requests\StorePackageRequest;
+use App\Mail\TrackingCodeMail;
+use App\Models\deviation;
 use App\Models\order;
 use App\Models\package;
 use App\Models\postcode_range;
 use App\Models\price_rate;
+use App\Models\role;
 use App\Models\status;
 use App\Models\status_log;
 use App\Models\User;
+use App\Support\QrCode;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * De pagina's van de verzender: pakketten aanmelden, verzendlabels printen
+ * en de status bekijken.
+ */
 class PackageController extends Controller
 {
     /**
-     * Overzicht van alle zendingen van de ingelogde klant.
+     * Overzicht van alle zendingen van de ingelogde verzender.
      */
     public function index(Request $request): Response
     {
@@ -47,11 +58,13 @@ class PackageController extends Controller
         return Inertia::render('packages/index', [
             'packages' => $packages,
             'search' => $search,
+            // Bestellingen van ontvangers die de verzender nog moet aanmelden.
+            'toRegister' => $user->packages()->whereNull('weight_kg')->count(),
         ]);
     }
 
     /**
-     * Formulier om een nieuw pakket te versturen.
+     * Formulier om een nieuw pakket aan te melden.
      */
     public function create(Request $request): Response
     {
@@ -59,18 +72,17 @@ class PackageController extends Controller
         $user = $request->user();
 
         return Inertia::render('packages/create', [
-            'rates' => price_rate::query()->orderBy('price')->get(['max_weight_kg', 'max_size_cm', 'price']),
+            'rates' => $this->rates(),
             'sender' => [
                 'name' => $user->name,
-                'address' => $user->street
-                    ? trim("{$user->street} {$user->house_number}, {$user->postalcode} {$user->city}")
-                    : null,
+                'address' => $user->addressLine(),
             ],
         ]);
     }
 
     /**
-     * Slaat een nieuwe zending op: een bestelling, het pakket en de eerste status.
+     * Slaat een nieuwe zending op: een bestelling, het pakket en de eerste
+     * statussen (besteld en aangemeld bij verzender).
      */
     public function store(StorePackageRequest $request): RedirectResponse
     {
@@ -83,12 +95,21 @@ class PackageController extends Controller
         // Zou niet moeten gebeuren, want de request controleert dit al.
         abort_if($rate === null || $province === null, 422);
 
-        $package = DB::transaction(function () use ($user, $delivery, $request, $rate, $province) {
+        $receiverEmail = $request->filled('receiver_email') ? strtolower($request->string('receiver_email')->toString()) : null;
+
+        // Heeft de ontvanger een account? Dan ziet hij het pakket ook bij zijn bestellingen.
+        $receiver = $receiverEmail === null ? null : User::query()
+            ->where('email', $receiverEmail)
+            ->whereHas('role', fn ($q) => $q->where('name', role::RECEIVER))
+            ->first();
+
+        $package = DB::transaction(function () use ($user, $delivery, $request, $rate, $province, $receiver, $receiverEmail) {
             $firstStatus = status::initial();
 
             $order = order::query()->create([
                 ...$delivery,
-                'user_id' => $user->id,
+                'user_id' => $receiver?->id,
+                'receiver_email' => $receiverEmail,
                 'order_date' => now(),
                 // Betalen is nog niet gekoppeld: de bestelling geldt direct als betaald.
                 'is_paid' => true,
@@ -116,8 +137,12 @@ class PackageController extends Controller
                 'source' => 'system',
             ]);
 
+            $package->advanceTo(status::REGISTERED, $user, 'system');
+
             return $package;
         });
+
+        TrackingCodeMail::sendFor($package);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Je pakket is aangemeld. Trackingcode: '.$package->tracking_code]);
 
@@ -131,40 +156,47 @@ class PackageController extends Controller
     {
         Gate::authorize('view', $package);
 
-        $package->load(['status', 'order', 'province', 'retour', 'statusLogs' => fn ($q) => $q->with('status')->latest()->latest('id')]);
+        $package->load(['status', 'order', 'province', 'retour', 'deviations', 'statusLogs' => fn ($q) => $q->with('status')->latest()->latest('id')]);
 
         /** @var User $user */
         $user = $request->user();
+        $step = $package->step();
 
         return Inertia::render('packages/show', [
             'package' => [
                 ...$this->summary($package),
                 'package_number' => $package->package_number,
+                'description' => $package->order->description,
                 'weight_kg' => $package->weight_kg,
-                'dimensions' => "{$package->length_cm} × {$package->width_cm} × {$package->height_cm} cm",
+                'dimensions' => $package->isRegistered() ? "{$package->length_cm} × {$package->width_cm} × {$package->height_cm} cm" : null,
                 'price' => $package->price,
-                'province' => $package->province?->name,
+                'province' => $package->province->name,
                 'delivered_at' => $package->delivered_at?->format('d-m-Y H:i'),
                 'delivered_to' => $package->delivered_to,
                 'delivered_note' => $package->delivered_note,
-                'step' => $package->status->step(),
+                'step' => $step,
                 'total_steps' => count(status::PHASES),
-                'logs' => $package->statusLogs->map(fn (status_log $log) => [
-                    'id' => $log->id,
-                    'status' => $log->status->name,
-                    'phase' => $log->status->phase,
-                    'date' => $log->created_at?->format('d-m-Y H:i'),
+                'next_phase' => $step < status::DELIVERED ? status::PHASES[$step + 1] : null,
+                'logs' => $this->logs($package),
+                // De verzender ziet alleen wat er gebeurd is, niet wie het meldde of de interne notities.
+                'deviations' => $package->deviations->map(fn (deviation $d) => [
+                    'id' => $d->id,
+                    'type' => $d->label(),
+                    'date' => $d->created_at?->format('d-m-Y H:i'),
                 ]),
                 'retour' => $package->retour ? [
                     'requested_at' => $package->retour->requested_at->format('d-m-Y H:i'),
                     'cost' => $package->retour->cost,
                     'is_paid' => $package->retour->is_paid,
+                    'stage' => $package->retour->stage(),
                 ] : null,
             ],
             'can' => [
                 'update' => $user->can('update', $package),
                 'delete' => $user->can('delete', $package),
-                'requestRetour' => $user->can('requestRetour', $package),
+                'register' => $user->can('register', $package),
+                'advance' => $user->can('advanceAsSender', $package),
+                'printLabel' => $user->can('printLabel', $package),
             ],
         ]);
     }
@@ -217,7 +249,7 @@ class PackageController extends Controller
     }
 
     /**
-     * Annuleert een zending. De bestelling en het pakket worden verwijderd.
+     * Annuleert een zending. De verzender verwijdert hiermee zijn eigen gegevens.
      */
     public function destroy(package $package): RedirectResponse
     {
@@ -229,6 +261,106 @@ class PackageController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'De zending is geannuleerd.']);
 
         return to_route('packages.index');
+    }
+
+    /**
+     * Formulier om een bestelling van een ontvanger aan te melden: de
+     * verzender vult gewicht en afmetingen in.
+     */
+    public function createRegistration(package $package): Response
+    {
+        Gate::authorize('register', $package);
+
+        $package->load('order');
+
+        return Inertia::render('packages/register', [
+            'package' => [
+                'id' => $package->id,
+                'tracking_code' => $package->tracking_code,
+                'receiver_name' => $package->order->receiver_name,
+                'address' => $package->order->addressLine(),
+                'description' => $package->order->description,
+            ],
+            'rates' => $this->rates(),
+        ]);
+    }
+
+    /**
+     * Slaat gewicht, afmetingen en prijs op en zet het pakket op "aangemeld".
+     */
+    public function storeRegistration(PackageMeasurementsRequest $request, package $package): RedirectResponse
+    {
+        Gate::authorize('register', $package);
+
+        $rate = $request->priceRate();
+        abort_if($rate === null, 422);
+
+        DB::transaction(function () use ($request, $package, $rate) {
+            $package->update([
+                ...$request->measurements(),
+                'price' => $rate->price,
+            ]);
+            $package->advanceTo(status::REGISTERED, $request->user());
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Het pakket is aangemeld. Print nu het verzendlabel.']);
+
+        return to_route('packages.show', $package);
+    }
+
+    /**
+     * Zet het pakket een stap verder: inpakken, sorteren en meegeven aan de
+     * koerier naar het distributiecentrum.
+     */
+    public function advance(Request $request, package $package): RedirectResponse
+    {
+        Gate::authorize('advanceAsSender', $package);
+
+        $package->advanceTo($package->step() + 1, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Status bijgewerkt: '.$package->status->phase]);
+
+        return to_route('packages.show', $package);
+    }
+
+    /**
+     * Het verzendlabel met QR-code, om te printen en op het pakket te plakken.
+     */
+    public function label(package $package): View
+    {
+        Gate::authorize('printLabel', $package);
+
+        $package->load(['order', 'sender', 'province']);
+
+        return view('labels.shipping', [
+            'package' => $package,
+            'qr' => QrCode::svg($package->qrPayload(), 200),
+        ]);
+    }
+
+    /**
+     * De tarieven, voor de prijstabel en de prijsberekening.
+     *
+     * @return Collection<int, price_rate>
+     */
+    private function rates()
+    {
+        return price_rate::query()->orderBy('price')->get(['max_weight_kg', 'max_size_cm', 'price']);
+    }
+
+    /**
+     * De statusgeschiedenis, nieuwste eerst.
+     *
+     * @return array<int, array{id: int, status: string, phase: string, date: string|null}>
+     */
+    private function logs(package $package): array
+    {
+        return $package->statusLogs->map(fn (status_log $log) => [
+            'id' => $log->id,
+            'status' => $log->status->name,
+            'phase' => $log->status->phase,
+            'date' => $log->created_at?->format('d-m-Y H:i'),
+        ])->values()->all();
     }
 
     /**
@@ -251,6 +383,7 @@ class PackageController extends Controller
             'time_slot' => $package->order->time_slot,
             'created_at' => $package->created_at?->format('d-m-Y'),
             'is_delivered' => $package->delivered_at !== null,
+            'needs_registration' => ! $package->isRegistered(),
         ];
     }
 }

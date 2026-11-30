@@ -34,10 +34,41 @@ class status extends Model
         'Afgeleverd bij klant (of bij buren / ophaalpunt)',
     ];
 
+    // De stapnummers, zodat in de code leesbaar is welke fase bedoeld wordt.
+    public const ORDERED = 0;
+
+    public const REGISTERED = 1;
+
+    public const PACKING = 2;
+
+    public const SORTING_AT_SENDER = 3;
+
+    public const TO_DISTRIBUTION_CENTER = 4;
+
+    public const ARRIVED_AT_DISTRIBUTION_CENTER = 5;
+
+    public const REGISTERED_AT_DISTRIBUTION_CENTER = 6;
+
+    public const SORTING_AT_DISTRIBUTION_CENTER = 7;
+
+    public const READY_AT_DISTRIBUTION_CENTER = 8;
+
+    public const TO_COLLECTION_POINT = 9;
+
+    public const ARRIVED_AT_COLLECTION_POINT = 10;
+
+    public const SORTING_AT_COLLECTION_POINT = 11;
+
+    public const READY_AT_COLLECTION_POINT = 12;
+
+    public const OUT_FOR_DELIVERY = 13;
+
+    public const DELIVERED = 14;
+
     /**
-     * Tot en met deze fase mag de klant de zending nog wijzigen of annuleren.
+     * Tot en met deze fase mag de verzender de zending nog wijzigen of annuleren.
      */
-    public const LAST_EDITABLE_STEP = 1;
+    public const LAST_EDITABLE_STEP = self::REGISTERED;
 
     protected $fillable = ['name', 'phase', 'color'];
 
@@ -46,7 +77,15 @@ class status extends Model
      */
     public static function initial(): self
     {
-        return self::query()->where('phase', self::PHASES[0])->firstOrFail();
+        return self::forStep(self::ORDERED);
+    }
+
+    /**
+     * De status die bij een stapnummer hoort.
+     */
+    public static function forStep(int $step): self
+    {
+        return self::query()->where('phase', self::PHASES[$step])->firstOrFail();
     }
 
     /**

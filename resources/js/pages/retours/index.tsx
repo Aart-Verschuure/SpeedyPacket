@@ -1,41 +1,45 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { CheckCircle2, PackageOpen, RotateCcw } from 'lucide-react';
+import { CreditCard, FileDown, PackageOpen, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import type { RetourInfo } from '@/lib/packages';
 import { formatPrice } from '@/lib/packages';
-import { dashboard } from '@/routes';
-import packages from '@/routes/packages';
+import orders from '@/routes/orders';
 import retours from '@/routes/retours';
 
 type RetourPackage = {
     id: number;
     tracking_code: string;
-    receiver_name: string;
-    city: string;
+    description: string | null;
+    sender: string;
     delivered_at: string | null;
-    price: string;
-    retour: { requested_at: string; is_paid: boolean } | null;
+    retour_deadline: string | null;
+    price: string | null;
+    can_request: boolean;
+    retour: RetourInfo | null;
 };
 
-const steps = [
-    'Kies hieronder het bezorgde pakket dat je terug wilt sturen.',
-    'Klik op “Retour aanmelden”. De kosten zijn gelijk aan de heenzending.',
-    'Breng het pakket naar een ophaalpunt bij jou in de buurt.',
-];
-
-export default function RetoursIndex({
-    packages: list,
-}: {
+type Props = {
     packages: RetourPackage[];
-}) {
+    retourDays: number;
+};
+
+export default function RetoursIndex({ packages: list, retourDays }: Props) {
+    const steps = [
+        `Meld de retour aan, binnen ${retourDays} dagen na bezorging.`,
+        'Betaal de retourkosten en print de retourbon (PDF).',
+        'Breng het pakket naar het distributiecentrum. Wij sturen het terug naar de webwinkel.',
+    ];
+
     return (
         <>
-            <Head title="Retour aanmelden" />
+            <Head title="Retourneren" />
 
             <div className="flex flex-col gap-6 p-4">
                 <div>
-                    <h1 className="text-2xl font-bold">Retour aanmelden</h1>
+                    <h1 className="text-2xl font-bold">Retourneren</h1>
                     <p className="text-sm text-muted-foreground">
-                        Stuur een bezorgd pakket eenvoudig terug.
+                        Stuur een bezorgd pakket eenvoudig terug. Jij betaalt de
+                        retourkosten.
                     </p>
                 </div>
 
@@ -59,10 +63,6 @@ export default function RetoursIndex({
                         <p className="mt-3 font-medium">
                             Je hebt nog geen bezorgde pakketten
                         </p>
-                        <p className="text-sm text-muted-foreground">
-                            Een retour kan pas worden aangemeld als een pakket
-                            is bezorgd.
-                        </p>
                     </div>
                 ) : (
                     <ul className="divide-y rounded-xl border">
@@ -73,40 +73,73 @@ export default function RetoursIndex({
                             >
                                 <div>
                                     <Link
-                                        href={packages.show(p.id)}
+                                        href={orders.show(p.id)}
                                         className="font-medium hover:underline"
                                     >
-                                        {p.receiver_name}, {p.city}
+                                        {p.description ?? 'Pakket'}
                                     </Link>
                                     <p className="text-sm text-muted-foreground">
+                                        {p.sender} ·{' '}
                                         <span className="font-mono">
                                             {p.tracking_code}
                                         </span>{' '}
-                                        · bezorgd op {p.delivered_at}
+                                        · bezorgd {p.delivered_at}
                                     </p>
+                                    {p.retour ? (
+                                        <p className="text-sm">
+                                            Retour: {p.retour.stage}
+                                        </p>
+                                    ) : p.can_request ? (
+                                        <p className="text-xs text-muted-foreground">
+                                            Retourneren kan tot en met{' '}
+                                            {p.retour_deadline}
+                                        </p>
+                                    ) : (
+                                        <p className="text-xs text-muted-foreground">
+                                            De retourtermijn is verlopen.
+                                        </p>
+                                    )}
                                 </div>
 
-                                {p.retour ? (
-                                    <span className="inline-flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
-                                        <CheckCircle2 className="size-4" />
-                                        Retour aangemeld op{' '}
-                                        {p.retour.requested_at}
-                                    </span>
-                                ) : (
-                                    <Form {...packages.retour.form(p.id)}>
-                                        {({ processing }) => (
+                                <div className="flex flex-wrap gap-2">
+                                    {p.can_request && (
+                                        <Form {...retours.store.form(p.id)}>
+                                            {({ processing }) => (
+                                                <Button
+                                                    type="submit"
+                                                    variant="outline"
+                                                    disabled={processing}
+                                                >
+                                                    <RotateCcw />
+                                                    Retour aanmelden
+                                                    {p.price &&
+                                                        ` (${formatPrice(p.price)})`}
+                                                </Button>
+                                            )}
+                                        </Form>
+                                    )}
+                                    {p.retour && !p.retour.is_paid && (
+                                        <Form {...retours.pay.form(p.id)}>
                                             <Button
                                                 type="submit"
-                                                variant="outline"
-                                                disabled={processing}
+                                                className="bg-orange-500 text-white hover:bg-orange-600"
                                             >
-                                                <RotateCcw />
-                                                Retour aanmelden (
-                                                {formatPrice(p.price)})
+                                                <CreditCard />
+                                                Betalen
+                                                {p.retour.cost &&
+                                                    ` (${formatPrice(p.retour.cost)})`}
                                             </Button>
-                                        )}
-                                    </Form>
-                                )}
+                                        </Form>
+                                    )}
+                                    {p.retour && (
+                                        <Button asChild variant="outline">
+                                            <a href={retours.slip.url(p.id)}>
+                                                <FileDown />
+                                                Retourbon
+                                            </a>
+                                        </Button>
+                                    )}
+                                </div>
                             </li>
                         ))}
                     </ul>
@@ -117,8 +150,5 @@ export default function RetoursIndex({
 }
 
 RetoursIndex.layout = {
-    breadcrumbs: [
-        { title: 'Dashboard', href: dashboard() },
-        { title: 'Retour aanmelden', href: retours.index() },
-    ],
+    breadcrumbs: [{ title: 'Retourneren', href: retours.index() }],
 };

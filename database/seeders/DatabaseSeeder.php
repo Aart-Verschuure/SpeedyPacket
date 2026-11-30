@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -17,20 +16,20 @@ class DatabaseSeeder extends Seeder
     {
         // Vaste gegevens die de applicatie nodig heeft.
         $this->call([
+            RoleSeeder::class,
             StatusSeeder::class,
             ProvinceSeeder::class,
+            DistributionCenterSeeder::class,
             PriceRateSeeder::class,
             PickupPointSeeder::class,
         ]);
 
-        // Testgebruiker (wachtwoord: password) met voorbeeldpakketten.
-        if (! User::query()->where('email', 'test@example.com')->exists()) {
-            User::factory()->create([
-                'name' => 'Test User',
-                'email' => 'test@example.com',
-            ]);
-        }
-
-        $this->call(DemoPackageSeeder::class);
+        // Testdata: een account per rol (wachtwoord: password) en pakketten in alle fases.
+        $this->call([
+            DemoUserSeeder::class,
+            // Elk distributiecentrum minimaal één magazijnmedewerker en één koerier.
+            DistributionCenterStaffSeeder::class,
+            DemoPackageSeeder::class,
+        ]);
     }
 }

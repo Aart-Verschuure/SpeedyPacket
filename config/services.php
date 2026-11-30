@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // Verkeersinformatie voor de koerier (open data van het NDW).
+    'traffic' => [
+        'url' => env('TRAFFIC_API_URL', 'https://opendata.ndw.nu/actueel_beeld.xml.gz'),
+    ],
+
 ];

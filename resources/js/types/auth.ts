@@ -1,6 +1,7 @@
 export type User = {
     id: number;
     name: string;
+    username?: string | null;
     email: string;
     avatar?: string;
     email_verified_at: string | null;
@@ -15,8 +16,18 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type Role =
+    | 'ontvanger'
+    | 'verzender'
+    | 'coordinator'
+    | 'magazijnmedewerker'
+    | 'koerier'
+    | 'beheerder';
+
 export type Auth = {
     user: User;
+    role: Role | null;
+    roleLabel: string | null;
 };
 
 export type Passkey = {

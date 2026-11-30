@@ -1,5 +1,15 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { Copy, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import {
+    ArrowRight,
+    ClipboardCheck,
+    Copy,
+    FileDown,
+    Pencil,
+    Printer,
+    Trash2,
+} from 'lucide-react';
+import Detail from '@/components/detail';
+import DeviationList from '@/components/deviation-list';
 import PackageProgress from '@/components/package-progress';
 import PackageStatusBadge from '@/components/package-status-badge';
 import StatusTimeline from '@/components/status-timeline';
@@ -14,39 +24,49 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { useClipboard } from '@/hooks/use-clipboard';
-import type { PackageSummary, StatusLog } from '@/lib/packages';
+import type {
+    Deviation,
+    PackageSummary,
+    RetourInfo,
+    StatusLog,
+} from '@/lib/packages';
 import { deliveredToLabels, formatPrice, timeSlotLabels } from '@/lib/packages';
 import packages from '@/routes/packages';
+import retours from '@/routes/retours';
 
 type PackageDetail = PackageSummary & {
     package_number: string;
-    weight_kg: string;
-    dimensions: string;
-    price: string;
-    province: string | null;
+    description: string | null;
+    weight_kg: string | null;
+    dimensions: string | null;
+    price: string | null;
+    province: string;
     delivered_at: string | null;
     delivered_to: string | null;
     delivered_note: string | null;
     step: number;
     total_steps: number;
+    next_phase: string | null;
     logs: StatusLog[];
-    retour: { requested_at: string; cost: string; is_paid: boolean } | null;
+    deviations: Deviation[];
+    retour: RetourInfo | null;
 };
 
 type Props = {
     package: PackageDetail;
-    can: { update: boolean; delete: boolean; requestRetour: boolean };
+    can: {
+        update: boolean;
+        delete: boolean;
+        register: boolean;
+        advance: boolean;
+        printLabel: boolean;
+    };
 };
 
-function Detail({ label, value }: { label: string; value: React.ReactNode }) {
-    return (
-        <div>
-            <dt className="text-xs text-muted-foreground uppercase">{label}</dt>
-            <dd className="font-medium">{value}</dd>
-        </div>
-    );
-}
-
+/**
+ * De zending zoals de verzender hem ziet: zijn eigen gegevens en de status,
+ * niet de opslaglocatie of de contactgegevens van de ontvanger.
+ */
 export default function PackagesShow({ package: pkg, can }: Props) {
     const [copiedText, copy] = useClipboard();
 
@@ -55,7 +75,6 @@ export default function PackagesShow({ package: pkg, can }: Props) {
             <Head title={`Zending ${pkg.tracking_code}`} />
 
             <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4">
-                {/* Kop */}
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <p className="text-sm text-muted-foreground">
@@ -86,14 +105,35 @@ export default function PackagesShow({ package: pkg, can }: Props) {
                     />
                 </div>
 
-                {/* Voortgang */}
+                {can.register && (
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-orange-300 bg-orange-50 p-5 dark:bg-orange-500/10">
+                        <div>
+                            <p className="font-semibold">
+                                Nieuwe bestelling: meld het pakket aan
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                                Vul gewicht en afmetingen in. Daarna kun je het
+                                verzendlabel printen.
+                            </p>
+                        </div>
+                        <Button
+                            asChild
+                            className="bg-orange-500 text-white hover:bg-orange-600"
+                        >
+                            <Link href={packages.registration.create(pkg.id)}>
+                                <ClipboardCheck />
+                                Aanmelden
+                            </Link>
+                        </Button>
+                    </div>
+                )}
+
                 <div className="rounded-xl border p-6">
                     <PackageProgress step={pkg.step} />
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
                     <div className="grid h-fit gap-6">
-                        {/* Gegevens */}
                         <div className="rounded-xl border p-6">
                             <h2 className="mb-4 font-semibold">Bezorging</h2>
                             <dl className="grid gap-4 sm:grid-cols-2">
@@ -136,12 +176,6 @@ export default function PackagesShow({ package: pkg, can }: Props) {
                                         }
                                     />
                                 )}
-                                {pkg.delivered_note && (
-                                    <Detail
-                                        label="Opmerking koerier"
-                                        value={pkg.delivered_note}
-                                    />
-                                )}
                             </dl>
                         </div>
 
@@ -152,13 +186,19 @@ export default function PackagesShow({ package: pkg, can }: Props) {
                                     label="Pakketnummer"
                                     value={pkg.package_number}
                                 />
-                                <Detail
-                                    label="Verstuurd op"
-                                    value={pkg.created_at}
-                                />
+                                {pkg.description && (
+                                    <Detail
+                                        label="Inhoud"
+                                        value={pkg.description}
+                                    />
+                                )}
                                 <Detail
                                     label="Gewicht"
-                                    value={`${pkg.weight_kg} kg`}
+                                    value={
+                                        pkg.weight_kg
+                                            ? `${pkg.weight_kg} kg`
+                                            : 'Nog niet aangemeld'
+                                    }
                                 />
                                 <Detail
                                     label="Afmetingen"
@@ -166,16 +206,24 @@ export default function PackagesShow({ package: pkg, can }: Props) {
                                 />
                                 <Detail
                                     label="Prijs"
-                                    value={formatPrice(pkg.price)}
+                                    value={
+                                        pkg.price
+                                            ? formatPrice(pkg.price)
+                                            : null
+                                    }
                                 />
-                                {pkg.province && (
-                                    <Detail
-                                        label="Provincie"
-                                        value={pkg.province}
-                                    />
-                                )}
+                                <Detail label="Rayon" value={pkg.province} />
                             </dl>
                         </div>
+
+                        {pkg.deviations.length > 0 && (
+                            <div className="rounded-xl border p-6">
+                                <h2 className="mb-4 font-semibold">
+                                    Meldingen
+                                </h2>
+                                <DeviationList deviations={pkg.deviations} />
+                            </div>
+                        )}
 
                         <div className="rounded-xl border p-6">
                             <h2 className="mb-4 font-semibold">
@@ -185,9 +233,53 @@ export default function PackagesShow({ package: pkg, can }: Props) {
                         </div>
                     </div>
 
-                    {/* Acties */}
                     <aside className="h-fit space-y-3 rounded-xl border p-6 lg:sticky lg:top-4">
                         <h2 className="font-semibold">Acties</h2>
+
+                        {can.advance && pkg.next_phase && (
+                            <Form {...packages.advance.form(pkg.id)}>
+                                {({ processing }) => (
+                                    <Button
+                                        type="submit"
+                                        disabled={processing}
+                                        className="h-auto w-full justify-start bg-[#3753a2] py-3 text-left whitespace-normal text-white hover:bg-[#2c4485]"
+                                    >
+                                        <ArrowRight />
+                                        {pkg.next_phase}
+                                    </Button>
+                                )}
+                            </Form>
+                        )}
+
+                        {can.printLabel && (
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="w-full justify-start"
+                            >
+                                <a
+                                    href={packages.label.url(pkg.id)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    <Printer />
+                                    Verzendlabel printen
+                                </a>
+                            </Button>
+                        )}
+
+                        {can.printLabel && (
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="w-full justify-start"
+                            >
+                                <a href={retours.slip.url(pkg.id)}>
+                                    <FileDown />
+                                    Retourbon voor in het pakket
+                                </a>
+                            </Button>
+                        )}
 
                         {can.update && (
                             <Button
@@ -244,39 +336,11 @@ export default function PackagesShow({ package: pkg, can }: Props) {
                             </Dialog>
                         )}
 
-                        {!can.update && !pkg.is_delivered && (
-                            <p className="text-sm text-muted-foreground">
-                                Het pakket wordt al verwerkt. Wijzigen of
-                                annuleren is niet meer mogelijk.
-                            </p>
-                        )}
-
-                        {can.requestRetour && (
-                            <Form {...packages.retour.form(pkg.id)}>
-                                {({ processing }) => (
-                                    <Button
-                                        type="submit"
-                                        variant="outline"
-                                        className="w-full justify-start"
-                                        disabled={processing}
-                                    >
-                                        <RotateCcw />
-                                        Retour aanmelden (
-                                        {formatPrice(pkg.price)})
-                                    </Button>
-                                )}
-                            </Form>
-                        )}
-
                         {pkg.retour && (
                             <div className="rounded-lg bg-muted p-3 text-sm">
-                                <p className="font-medium">Retour aangemeld</p>
+                                <p className="font-medium">Retour</p>
                                 <p className="text-muted-foreground">
-                                    Op {pkg.retour.requested_at} ·{' '}
-                                    {formatPrice(pkg.retour.cost)} ·{' '}
-                                    {pkg.retour.is_paid
-                                        ? 'betaald'
-                                        : 'nog niet betaald'}
+                                    {pkg.retour.stage}
                                 </p>
                             </div>
                         )}

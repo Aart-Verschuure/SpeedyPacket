@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -17,7 +18,10 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
  * @property int $id
+ * @property int|null $role_id
+ * @property int|null $distribution_center_id
  * @property string $name
+ * @property string|null $username
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -32,8 +36,10 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $postalcode
  * @property string|null $city
  * @property string|null $phone_number
+ * @property-read role|null $role
+ * @property-read distribution_center|null $distributionCenter
  */
-#[Fillable(['name', 'email', 'password', 'street', 'house_number', 'postalcode', 'city', 'phone_number'])]
+#[Fillable(['name', 'username', 'email', 'password', 'street', 'house_number', 'postalcode', 'city', 'phone_number'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -55,7 +61,77 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * De pakketten die deze gebruiker heeft verstuurd.
+     * De naam van de rol, bijvoorbeeld "verzender". Een account zonder rol
+     * is een gewone ontvanger (klant).
+     */
+    public function roleName(): string
+    {
+        return $this->role->name ?? role::RECEIVER;
+    }
+
+    /**
+     * Heeft de gebruiker een van deze rollen?
+     */
+    public function hasRole(string ...$roles): bool
+    {
+        return in_array($this->roleName(), $roles, true);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->hasRole(role::ADMIN);
+    }
+
+    /**
+     * Alleen de coördinator (en de beheerder) ziet alle distributiecentra en
+     * kan ertussen wisselen. Magazijnmedewerkers en koeriers zien alleen hun
+     * eigen centrum.
+     */
+    public function seesAllDistributionCenters(): bool
+    {
+        return $this->hasRole(role::COORDINATOR, role::ADMIN);
+    }
+
+    /**
+     * Heeft de gebruiker tweestapsverificatie ingesteld en bevestigd?
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
+    }
+
+    /**
+     * Het adres van de gebruiker op één regel, of null als het niet is ingevuld.
+     */
+    public function addressLine(): ?string
+    {
+        if (! $this->street) {
+            return null;
+        }
+
+        return trim("{$this->street} {$this->house_number}, {$this->postalcode} {$this->city}");
+    }
+
+    /**
+     * @return BelongsTo<role, $this>
+     */
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(role::class);
+    }
+
+    /**
+     * Het distributiecentrum waar een medewerker werkt.
+     *
+     * @return BelongsTo<distribution_center, $this>
+     */
+    public function distributionCenter(): BelongsTo
+    {
+        return $this->belongsTo(distribution_center::class);
+    }
+
+    /**
+     * De pakketten die deze gebruiker (als verzender) heeft aangemeld.
      *
      * @return HasMany<package, $this>
      */
@@ -65,10 +141,32 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * De bestellingen die deze gebruiker (als ontvanger) heeft geplaatst.
+     *
      * @return HasMany<order, $this>
      */
     public function orders(): HasMany
     {
         return $this->hasMany(order::class);
+    }
+
+    /**
+     * De ritten van een koerier.
+     *
+     * @return HasMany<trip, $this>
+     */
+    public function trips(): HasMany
+    {
+        return $this->hasMany(trip::class, 'courier_id');
+    }
+
+    /**
+     * De taken die een magazijnmedewerker heeft gekregen.
+     *
+     * @return HasMany<task, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(task::class, 'employee_id');
     }
 }

@@ -11,14 +11,25 @@ import { timeSlotLabels, tomorrow } from '@/lib/packages';
 export default function DeliveryFields({
     errors,
     defaults,
+    lockAddress = false,
+    receiverTitle = 'Ontvanger',
 }: {
     errors: Partial<Record<string, string>>;
     defaults?: Partial<DeliveryData>;
+    /** Adres alleen tonen, niet wijzigen (pakket heeft het DC al verlaten). */
+    lockAddress?: boolean;
+    receiverTitle?: string;
 }) {
     return (
         <div className="grid gap-6">
             <section className="grid gap-4">
-                <h2 className="font-semibold">Ontvanger</h2>
+                <h2 className="font-semibold">{receiverTitle}</h2>
+                {lockAddress && (
+                    <p className="rounded-lg bg-muted p-3 text-sm">
+                        Het pakket heeft het distributiecentrum al verlaten. Het
+                        adres kan niet meer worden gewijzigd.
+                    </p>
+                )}
 
                 <div className="grid gap-2">
                     <Label htmlFor="receiver_name">Naam ontvanger</Label>
@@ -26,6 +37,7 @@ export default function DeliveryFields({
                         id="receiver_name"
                         name="receiver_name"
                         defaultValue={defaults?.receiver_name}
+                        readOnly={lockAddress}
                         autoComplete="off"
                         placeholder="Voor- en achternaam"
                         required
@@ -40,6 +52,7 @@ export default function DeliveryFields({
                             id="delivery_street"
                             name="delivery_street"
                             defaultValue={defaults?.delivery_street}
+                            readOnly={lockAddress}
                             placeholder="Kerkstraat"
                             required
                         />
@@ -53,6 +66,7 @@ export default function DeliveryFields({
                             id="delivery_house_number"
                             name="delivery_house_number"
                             defaultValue={defaults?.delivery_house_number}
+                            readOnly={lockAddress}
                             placeholder="12a"
                             required
                         />
@@ -67,6 +81,7 @@ export default function DeliveryFields({
                             id="delivery_postal_code"
                             name="delivery_postal_code"
                             defaultValue={defaults?.delivery_postal_code}
+                            readOnly={lockAddress}
                             placeholder="1234 AB"
                             required
                         />
@@ -78,6 +93,7 @@ export default function DeliveryFields({
                             id="delivery_city"
                             name="delivery_city"
                             defaultValue={defaults?.delivery_city}
+                            readOnly={lockAddress}
                             placeholder="Amsterdam"
                             required
                         />

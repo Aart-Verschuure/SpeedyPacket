@@ -3,63 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\price_rate;
-use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
+/**
+ * De prijstabel, zodat de verzender ziet wat een pakket kost per
+ * gewicht en afmeting.
+ */
 class PriceRateController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(): void
+    public function index(): Response
     {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create(): void
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request): void
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(price_rate $price_rate): void
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(price_rate $price_rate): void
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, price_rate $price_rate): void
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(price_rate $price_rate): void
-    {
-        //
+        return Inertia::render('rates', [
+            'rates' => price_rate::query()
+                ->orderBy('price')
+                ->get(['id', 'max_weight_kg', 'max_size_cm', 'price']),
+        ]);
     }
 }

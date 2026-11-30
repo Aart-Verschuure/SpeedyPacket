@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\role;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,6 +41,9 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                // De rol bepaalt welk menu en welke pagina's de gebruiker ziet.
+                'role' => $request->user()?->roleName(),
+                'roleLabel' => $request->user() ? role::LABELS[$request->user()->roleName()] : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

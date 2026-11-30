@@ -19,7 +19,7 @@ const EmptyState = () => {
             </div>
             <p className="font-medium">No passkeys yet</p>
             <p className="mt-1 text-sm text-muted-foreground">
-                Add a passkey to sign in without a password
+                Voeg een passkey toe om zonder wachtwoord in te loggen
             </p>
         </div>
     );
@@ -48,7 +48,7 @@ export default function ManagePasskeys(props: Props) {
             <Heading
                 variant="small"
                 title="Passkeys"
-                description="Manage your passkeys for passwordless sign-in"
+                description="Beheer je passkeys om zonder wachtwoord in te loggen"
             />
 
             <div className="overflow-hidden rounded-lg border border-border">

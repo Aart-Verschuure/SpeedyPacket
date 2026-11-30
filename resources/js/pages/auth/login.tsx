@@ -33,18 +33,19 @@ export default function Login({ status, canResetPassword }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">E-mailadres</Label>
+                                <Label htmlFor="username">Gebruikersnaam</Label>
                                 <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
+                                    id="username"
+                                    type="text"
+                                    name="username"
                                     required
                                     autoFocus
                                     tabIndex={1}
-                                    autoComplete="email"
-                                    placeholder="naam@voorbeeld.nl"
+                                    autoComplete="username"
+                                    autoCapitalize="none"
+                                    placeholder="jouwgebruikersnaam"
                                 />
-                                <InputError message={errors.email} />
+                                <InputError message={errors.username} />
                             </div>
 
                             <div className="grid gap-2">
@@ -123,5 +124,5 @@ export default function Login({ status, canResetPassword }: Props) {
 
 Login.layout = {
     title: 'Welkom terug',
-    description: 'Log in met je e-mailadres en wachtwoord',
+    description: 'Log in met je gebruikersnaam en wachtwoord',
 };

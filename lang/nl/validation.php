@@ -201,6 +201,12 @@ return [
 
     'attributes' => [
         'name' => 'naam',
+        'username' => 'gebruikersnaam',
+        'phone_number' => 'telefoonnummer',
+        'postalcode' => 'postcode',
+        'house_number' => 'huisnummer',
+        'street' => 'straat',
+        'city' => 'plaats',
         'email' => 'e-mailadres',
         'password' => 'wachtwoord',
         'password_confirmation' => 'wachtwoordbevestiging',

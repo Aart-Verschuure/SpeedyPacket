@@ -12,8 +12,13 @@ import {
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { dashboard, home, volgen } from '@/routes';
+import admin from '@/routes/admin';
+import courier from '@/routes/courier';
+import dc from '@/routes/dc';
+import orders from '@/routes/orders';
 import packages from '@/routes/packages';
 import pickupPoints from '@/routes/pickup-points';
+import rates from '@/routes/rates';
 import retours from '@/routes/retours';
 import type { Auth, BreadcrumbItem } from '@/types';
 
@@ -22,14 +27,60 @@ type NavLink = {
     href: NonNullable<InertiaLinkProps['href']>;
 };
 
-const navItems: NavLink[] = [
-    { title: 'Dashboard', href: dashboard() },
-    { title: 'Mijn zendingen', href: packages.index() },
-    { title: 'Versturen', href: packages.create() },
-    { title: 'Volgen', href: volgen() },
-    { title: 'Retour', href: retours.index() },
-    { title: 'Ophaalpunten', href: pickupPoints.index() },
-];
+/**
+ * Elke rol heeft een eigen menu met alleen de pagina's die hij nodig heeft.
+ */
+function navItemsFor(role: Auth['role']): NavLink[] {
+    switch (role) {
+        case 'verzender':
+            return [
+                { title: 'Dashboard', href: dashboard() },
+                { title: 'Mijn zendingen', href: packages.index() },
+                { title: 'Aanmelden', href: packages.create() },
+                { title: 'Tarieven', href: rates.index() },
+                { title: 'Volgen', href: volgen() },
+            ];
+        case 'coordinator':
+            return [
+                { title: 'Distributiecentrum', href: dc.index() },
+                { title: 'Medewerkers', href: dc.staff.index() },
+                { title: 'Scannen', href: dc.scan() },
+                { title: 'Taken', href: dc.tasks.index() },
+                { title: 'Volgen', href: volgen() },
+            ];
+        case 'magazijnmedewerker':
+            return [
+                { title: 'Distributiecentrum', href: dc.index() },
+                { title: 'Scannen', href: dc.scan() },
+                { title: 'Taken', href: dc.tasks.index() },
+                { title: 'Volgen', href: volgen() },
+            ];
+        case 'koerier':
+            return [
+                { title: 'Mijn rit', href: courier.index() },
+                { title: 'Scannen', href: courier.scan() },
+            ];
+        case 'beheerder':
+            return [
+                { title: 'Gebruikers', href: admin.users.index() },
+                { title: 'Distributiecentrum', href: dc.index() },
+                { title: 'Medewerkers', href: dc.staff.index() },
+                { title: 'Taken', href: dc.tasks.index() },
+                { title: 'Koerier', href: courier.index() },
+                { title: 'Zendingen', href: packages.index() },
+                { title: 'Volgen', href: volgen() },
+            ];
+        default:
+            return [
+                { title: 'Dashboard', href: dashboard() },
+                { title: 'Bestellen', href: orders.create() },
+                { title: 'Mijn bestellingen', href: orders.index() },
+                { title: 'Volgen', href: volgen() },
+                { title: 'Retour', href: retours.index() },
+                { title: 'Ophaalpunten', href: pickupPoints.index() },
+            ];
+    }
+}
 
 /**
  * De layout voor ingelogde klanten, in dezelfde stijl als de publieke
@@ -55,13 +106,39 @@ export default function SiteLayout({
     const { auth } = usePage<{ auth: Auth }>().props;
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const [mobileOpen, setMobileOpen] = useState(false);
+    const navItems = navItemsFor(auth.role);
 
-    // "Mijn zendingen" niet oplichten op de pagina "Versturen" (/zendingen/nieuw).
-    const isActive = (item: NavLink) =>
-        item.title === 'Mijn zendingen'
-            ? isCurrentOrParentUrl(item.href) &&
-              !isCurrentUrl(packages.create())
-            : isCurrentOrParentUrl(item.href);
+    // Een overzicht niet laten oplichten op de "nieuw"-pagina eronder
+    // (/zendingen/nieuw en /bestellingen/nieuw), en "Distributiecentrum"
+    // niet op de scan- en takenpagina's.
+    const isActive = (item: NavLink) => {
+        if (item.title === 'Mijn zendingen' || item.title === 'Zendingen') {
+            return (
+                isCurrentOrParentUrl(item.href) &&
+                !isCurrentUrl(packages.create())
+            );
+        }
+
+        if (item.title === 'Mijn bestellingen') {
+            return (
+                isCurrentOrParentUrl(item.href) &&
+                !isCurrentUrl(orders.create())
+            );
+        }
+
+        if (item.title === 'Distributiecentrum' || item.title === 'Mijn rit') {
+            return (
+                isCurrentUrl(item.href) ||
+                (isCurrentOrParentUrl(item.href) &&
+                    !navItems.some(
+                        (other) =>
+                            other !== item && isCurrentOrParentUrl(other.href),
+                    ))
+            );
+        }
+
+        return isCurrentOrParentUrl(item.href);
+    };
 
     return (
         <div className="flex min-h-screen flex-col bg-background">
@@ -115,8 +192,15 @@ export default function SiteLayout({
                                 <span className="flex size-7 items-center justify-center rounded-full bg-[#3753a2] text-xs font-bold text-white">
                                     {auth.user.name.charAt(0).toUpperCase()}
                                 </span>
-                                <span className="hidden max-w-32 truncate sm:inline">
-                                    {auth.user.name}
+                                <span className="hidden max-w-40 flex-col text-left leading-tight sm:flex">
+                                    <span className="truncate">
+                                        {auth.user.name}
+                                    </span>
+                                    {auth.roleLabel && (
+                                        <span className="truncate text-xs font-normal text-muted-foreground">
+                                            {auth.roleLabel}
+                                        </span>
+                                    )}
                                 </span>
                                 <ChevronDown className="size-4 text-muted-foreground" />
                             </DropdownMenuTrigger>

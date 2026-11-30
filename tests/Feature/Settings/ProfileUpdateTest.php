@@ -45,7 +45,7 @@ class ProfileUpdateTest extends TestCase
 
     public function test_email_is_stored_in_lowercase_so_the_user_can_still_log_in()
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withoutTwoFactor()->create();
 
         $this
             ->actingAs($user)
@@ -60,11 +60,26 @@ class ProfileUpdateTest extends TestCase
         $this->post(route('logout'));
 
         $this->post(route('login.store'), [
-            'email' => 'Test@Example.com',
+            'username' => strtoupper($user->username),
             'password' => 'password',
         ]);
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_the_username_cannot_be_changed()
+    {
+        $user = User::factory()->create(['username' => 'vastenaam']);
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => 'Test User',
+                'email' => $user->email,
+                'username' => 'nieuwenaam',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('vastenaam', $user->refresh()->username);
     }
 
     public function test_email_must_be_unique_regardless_of_case()

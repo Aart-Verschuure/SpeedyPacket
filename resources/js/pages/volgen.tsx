@@ -28,6 +28,7 @@ type TrackedPackage = {
 type Props = {
     code: string;
     postcode: string;
+    houseNumber: string;
     searched: boolean;
     package: TrackedPackage | null;
 };
@@ -35,6 +36,7 @@ type Props = {
 export default function Volgen({
     code,
     postcode,
+    houseNumber,
     searched,
     package: pkg,
 }: Props) {
@@ -46,8 +48,8 @@ export default function Volgen({
                 <div>
                     <h1 className="text-2xl font-bold">Pakket volgen</h1>
                     <p className="text-sm text-muted-foreground">
-                        Vul je trackingcode en de postcode van het bezorgadres
-                        in.
+                        Vul je trackingcode in, en ter controle de postcode en
+                        het huisnummer van het bezorgadres.
                     </p>
                 </div>
 
@@ -58,7 +60,7 @@ export default function Volgen({
                 >
                     {({ errors, processing }) => (
                         <>
-                            <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+                            <div className="grid gap-4 sm:grid-cols-[1fr_9rem_7rem]">
                                 <div className="grid gap-2">
                                     <Label htmlFor="code">Trackingcode</Label>
                                     <div className="relative">
@@ -85,13 +87,27 @@ export default function Volgen({
                                     />
                                     <InputError message={errors.postcode} />
                                 </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="huisnummer">
+                                        Huisnummer
+                                    </Label>
+                                    <Input
+                                        id="huisnummer"
+                                        name="huisnummer"
+                                        defaultValue={houseNumber}
+                                        placeholder="12a"
+                                        required
+                                    />
+                                    <InputError message={errors.huisnummer} />
+                                </div>
                             </div>
 
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <p className="flex items-center gap-2 text-xs text-muted-foreground">
                                     <ShieldCheck className="size-4 text-[#3753a2]" />
-                                    De postcode is een extra controle, zodat
-                                    alleen jij je pakket kunt volgen.
+                                    Postcode en huisnummer zijn een extra
+                                    controle, zodat alleen jij je pakket kunt
+                                    volgen.
                                 </p>
                                 <Button
                                     type="submit"
@@ -105,16 +121,23 @@ export default function Volgen({
                     )}
                 </Form>
 
-                {searched && !pkg && code !== '' && postcode !== '' && (
-                    <div className="rounded-xl border border-dashed p-8 text-center">
-                        <PackageSearch className="mx-auto size-10 text-muted-foreground" />
-                        <p className="mt-3 font-medium">Geen pakket gevonden</p>
-                        <p className="text-sm text-muted-foreground">
-                            De combinatie van trackingcode en postcode klopt
-                            niet. Controleer beide en probeer het opnieuw.
-                        </p>
-                    </div>
-                )}
+                {searched &&
+                    !pkg &&
+                    code !== '' &&
+                    postcode !== '' &&
+                    houseNumber !== '' && (
+                        <div className="rounded-xl border border-dashed p-8 text-center">
+                            <PackageSearch className="mx-auto size-10 text-muted-foreground" />
+                            <p className="mt-3 font-medium">
+                                Geen pakket gevonden
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                                De combinatie van trackingcode, postcode en
+                                huisnummer klopt niet. Controleer de gegevens en
+                                probeer het opnieuw.
+                            </p>
+                        </div>
+                    )}
 
                 {pkg && (
                     <div className="rounded-xl border">

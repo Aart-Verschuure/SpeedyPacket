@@ -25,7 +25,7 @@ class TrackingTest extends TestCase
 
         $this->seed([StatusSeeder::class, ProvinceSeeder::class, PriceRateSeeder::class]);
 
-        $this->user = User::factory()->create();
+        $this->user = User::factory()->sender()->create();
 
         $this->actingAs($this->user)->post(route('packages.store'), [
             'receiver_name' => 'Jan de Vries',
@@ -54,18 +54,18 @@ class TrackingTest extends TestCase
     public function test_a_package_is_shown_with_the_right_code_and_postcode(): void
     {
         $this->actingAs($this->user)
-            ->get(route('volgen', ['code' => strtolower($this->package->tracking_code), 'postcode' => '1012ab']))
+            ->get(route('volgen', ['code' => strtolower($this->package->tracking_code), 'postcode' => '1012ab', 'huisnummer' => '12']))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('volgen')
                 ->where('package.tracking_code', $this->package->tracking_code)
                 ->where('package.city', 'Amsterdam')
-                ->where('package.status', 'Besteld'));
+                ->where('package.status', 'Aangemeld'));
     }
 
     public function test_a_wrong_postcode_shows_nothing(): void
     {
         $this->actingAs($this->user)
-            ->get(route('volgen', ['code' => $this->package->tracking_code, 'postcode' => '9999 ZZ']))
+            ->get(route('volgen', ['code' => $this->package->tracking_code, 'postcode' => '9999 ZZ', 'huisnummer' => '12']))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('searched', true)
                 ->where('package', null));
@@ -74,14 +74,14 @@ class TrackingTest extends TestCase
     public function test_an_unknown_code_shows_nothing(): void
     {
         $this->actingAs($this->user)
-            ->get(route('volgen', ['code' => 'SP000000000000', 'postcode' => '1012 AB']))
+            ->get(route('volgen', ['code' => 'SP000000000000', 'postcode' => '1012 AB', 'huisnummer' => '12']))
             ->assertInertia(fn (Assert $page) => $page->where('package', null));
     }
 
     public function test_the_postcode_is_required(): void
     {
         $this->actingAs($this->user)
-            ->get(route('volgen', ['code' => $this->package->tracking_code]))
+            ->get(route('volgen', ['code' => $this->package->tracking_code, 'huisnummer' => '12']))
             ->assertSessionHasErrors('postcode');
     }
 

@@ -1,17 +1,27 @@
 import { Link } from '@inertiajs/react';
 import {
     ArrowRight,
+    ClipboardCheck,
+    Euro,
     MapPin,
     PackageSearch,
     RotateCcw,
-    Send,
+    ShoppingBag,
 } from 'lucide-react';
 import { volgen } from '@/routes';
+import orders from '@/routes/orders';
 import packages from '@/routes/packages';
 import pickupPoints from '@/routes/pickup-points';
+import rates from '@/routes/rates';
 import retours from '@/routes/retours';
 
-const actions = [
+const receiverActions = [
+    {
+        icon: ShoppingBag,
+        title: 'Bestellen',
+        text: 'Bestel bij een webwinkel en ontvang een track & trace-code.',
+        href: orders.create(),
+    },
     {
         icon: PackageSearch,
         title: 'Pakket volgen',
@@ -19,15 +29,9 @@ const actions = [
         href: volgen(),
     },
     {
-        icon: Send,
-        title: 'Pakket versturen',
-        text: 'Meld je pakket online aan en print het verzendlabel.',
-        href: packages.create(),
-    },
-    {
         icon: RotateCcw,
-        title: 'Retour aanmelden',
-        text: 'Stuur een pakket eenvoudig terug naar de afzender.',
+        title: 'Retourneren',
+        text: 'Stuur een pakket binnen 30 dagen terug naar de webwinkel.',
         href: retours.index(),
     },
     {
@@ -38,10 +42,43 @@ const actions = [
     },
 ];
 
+const senderActions = [
+    {
+        icon: ClipboardCheck,
+        title: 'Pakket aanmelden',
+        text: 'Meld een pakket aan en print het verzendlabel met QR-code.',
+        href: packages.create(),
+    },
+    {
+        icon: ShoppingBag,
+        title: 'Bestellingen',
+        text: 'Bekijk je zendingen en meld nieuwe bestellingen aan.',
+        href: packages.index(),
+    },
+    {
+        icon: PackageSearch,
+        title: 'Pakket volgen',
+        text: 'Zie waar een pakket is, van aangemeld tot afgeleverd.',
+        href: volgen(),
+    },
+    {
+        icon: Euro,
+        title: 'Tarieven',
+        text: 'Wat kost een pakket per gewicht en afmeting?',
+        href: rates.index(),
+    },
+];
+
 /**
  * De vier snelle acties, in dezelfde stijl als op de publieke homepagina.
  */
-export default function QuickActions() {
+export default function QuickActions({
+    role = 'ontvanger',
+}: {
+    role?: 'ontvanger' | 'verzender';
+}) {
+    const actions = role === 'verzender' ? senderActions : receiverActions;
+
     return (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {actions.map(({ icon: Icon, title, text, href }) => (

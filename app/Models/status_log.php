@@ -31,4 +31,14 @@ class status_log extends Model
     {
         return $this->belongsTo(status::class);
     }
+
+    /**
+     * Wie de status heeft gezet.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 }

@@ -70,7 +70,7 @@ class PackageTest extends TestCase
 
     public function test_a_package_can_be_sent(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->sender()->create();
 
         $response = $this->actingAs($user)->post(route('packages.store'), $this->packageData());
 
@@ -80,16 +80,17 @@ class PackageTest extends TestCase
         $this->assertSame($user->id, $package->sender_id);
         $this->assertSame('6.95', $package->price);
         $this->assertSame('Utrecht', $package->province->name);
-        $this->assertSame('Besteld', $package->status->name);
+        $this->assertSame('Aangemeld', $package->status->name);
         $this->assertSame('3511 CE', $package->order->delivery_postal_code);
         $this->assertTrue($package->order->is_paid);
         $this->assertMatchesRegularExpression('/^SP\d{12}$/', $package->tracking_code);
-        $this->assertSame(1, $package->statusLogs()->count());
+        // Besteld en aangemeld bij verzender.
+        $this->assertSame(2, $package->statusLogs()->count());
     }
 
     public function test_invalid_data_is_rejected(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->sender()->create();
 
         $this->actingAs($user)
             ->post(route('packages.store'), $this->packageData([
@@ -105,8 +106,8 @@ class PackageTest extends TestCase
 
     public function test_the_overview_only_shows_own_packages(): void
     {
-        $user = User::factory()->create();
-        $other = User::factory()->create();
+        $user = User::factory()->sender()->create();
+        $other = User::factory()->sender()->create();
         $this->createPackage($user, ['receiver_name' => 'Mijn ontvanger']);
         $this->createPackage($other, ['receiver_name' => 'Andere ontvanger']);
 
@@ -120,17 +121,17 @@ class PackageTest extends TestCase
 
     public function test_a_user_cannot_see_someone_elses_package(): void
     {
-        $owner = User::factory()->create();
+        $owner = User::factory()->sender()->create();
         $package = $this->createPackage($owner);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->sender()->create())
             ->get(route('packages.show', $package))
             ->assertForbidden();
     }
 
     public function test_a_package_can_be_changed_while_it_is_not_processed(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->sender()->create();
         $package = $this->createPackage($user);
 
         $this->actingAs($user)
@@ -149,7 +150,7 @@ class PackageTest extends TestCase
 
     public function test_a_processed_package_cannot_be_changed_or_cancelled(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->sender()->create();
         $package = $this->createPackage($user);
         $this->moveToStep($package, 5);
 
@@ -160,7 +161,7 @@ class PackageTest extends TestCase
 
     public function test_a_package_can_be_cancelled(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->sender()->create();
         $package = $this->createPackage($user);
 
         $this->actingAs($user)
@@ -171,29 +172,9 @@ class PackageTest extends TestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
-    public function test_a_retour_can_only_be_requested_for_a_delivered_package(): void
-    {
-        $user = User::factory()->create();
-        $package = $this->createPackage($user);
-
-        $this->actingAs($user)->post(route('packages.retour', $package))->assertForbidden();
-
-        $package->forceFill(['delivered_at' => now()])->save();
-
-        $this->actingAs($user)
-            ->from(route('retours.index'))
-            ->post(route('packages.retour', $package))
-            ->assertRedirect(route('retours.index'));
-
-        $this->assertDatabaseHas('retours', ['package_id' => $package->id, 'cost' => 6.95]);
-
-        // Een tweede retour voor hetzelfde pakket kan niet.
-        $this->actingAs($user)->post(route('packages.retour', $package))->assertForbidden();
-    }
-
     public function test_the_dashboard_shows_the_users_statistics(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->sender()->create();
         $this->createPackage($user);
         $delivered = $this->createPackage($user);
         $delivered->forceFill(['delivered_at' => now()])->save();
@@ -208,26 +189,11 @@ class PackageTest extends TestCase
                 ->has('recent', 2));
     }
 
-    public function test_the_retour_page_only_lists_delivered_packages(): void
-    {
-        $user = User::factory()->create();
-        $this->createPackage($user);
-        $delivered = $this->createPackage($user, ['receiver_name' => 'Bezorgd Pakket']);
-        $delivered->forceFill(['delivered_at' => now()])->save();
-
-        $this->actingAs($user)
-            ->get(route('retours.index'))
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('retours/index')
-                ->has('packages', 1)
-                ->where('packages.0.receiver_name', 'Bezorgd Pakket'));
-    }
-
     public function test_pickup_points_near_a_postcode_are_found(): void
     {
         $this->seed(PickupPointSeeder::class);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->sender()->create())
             ->get(route('pickup-points.index', ['postcode' => '3512 AB']))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('pickup-points/index')

@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Models\User;
+use App\Support\Postcode;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -19,6 +20,35 @@ trait ProfileValidationRules
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+        ];
+    }
+
+    /**
+     * De gebruikersnaam is de inlognaam. Die kies je bij het registreren
+     * en kan daarna niet meer veranderd worden.
+     *
+     * @return array<int, Unique|ValidationRule|array<mixed>|string>
+     */
+    protected function usernameRules(): array
+    {
+        return ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9._-]+$/', Rule::unique(User::class)];
+    }
+
+    /**
+     * Adres en telefoonnummer (NAW-gegevens).
+     *
+     * @return array<string, array<int, string>>
+     */
+    protected function addressRules(bool $required): array
+    {
+        $presence = $required ? 'required' : 'nullable';
+
+        return [
+            'street' => [$presence, 'string', 'max:255'],
+            'house_number' => [$presence, 'string', 'max:10'],
+            'postalcode' => [$presence, 'string', 'regex:'.Postcode::REGEX],
+            'city' => [$presence, 'string', 'max:255'],
+            'phone_number' => [$presence, 'string', 'regex:/^\+?[0-9 ()-]{10,20}$/'],
         ];
     }
 
