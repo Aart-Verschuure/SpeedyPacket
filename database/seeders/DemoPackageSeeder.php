@@ -30,6 +30,8 @@ class DemoPackageSeeder extends Seeder
         $coordinator = User::query()->where('username', 'coordinator')->first();
         $courier = User::query()->where('username', 'koerier')->first();
 
+        $this->seedSanne($sender, $bookshop, $warehouse, $courier);
+
         if ($receiver === null || $sender === null || $bookshop === null || $courier === null || $sender->packages()->exists()) {
             return;
         }
@@ -75,6 +77,32 @@ class DemoPackageSeeder extends Seeder
             if ($socks !== null) {
                 $task->packages()->attach($socks->id);
             }
+        }
+    }
+
+    /**
+     * Bezorgde pakketten voor ontvanger Sanne, om retourneren te testen:
+     * één binnen de retourtermijn, één precies op de grens (30 dagen) en
+     * één net erbuiten (31 dagen), waarbij de knop "Retour" ontbreekt.
+     */
+    private function seedSanne(?User $sender, ?User $bookshop, ?User $warehouse, ?User $courier): void
+    {
+        $sanne = User::query()->where('username', 'sanne')->first();
+
+        if ($sanne === null || $sender === null || $bookshop === null || $courier === null || $sanne->orders()->where('description', 'Winterjas')->exists()) {
+            return;
+        }
+
+        $center = distribution_center::query()->where('name', 'DC Utrecht')->firstOrFail();
+
+        $examples = [
+            [$sender, 'Wandelschoenen', 5],
+            [$bookshop, 'Fotoboek Eindhoven', 30],
+            [$sender, 'Winterjas', 31],
+        ];
+
+        foreach ($examples as $i => [$from, $description, $deliveredDaysAgo]) {
+            $this->createExample($i, $from, $sanne, $description, 'Sanne Bakker', 'Marktplein', '3', '5611 EM', 'Eindhoven', status::DELIVERED, $deliveredDaysAgo, $warehouse ?? $from, $courier, $center);
         }
     }
 

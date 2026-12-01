@@ -17,15 +17,11 @@ import { edit as profileEdit } from '@/routes/profile';
 type Props = {
     rates: PriceRate[];
     sender: { name: string; address: string | null };
+    prefill: PackageSize;
 };
 
-export default function PackagesCreate({ rates, sender }: Props) {
-    const [size, setSize] = useState<PackageSize>({
-        weight_kg: '',
-        length_cm: '',
-        width_cm: '',
-        height_cm: '',
-    });
+export default function PackagesCreate({ rates, sender, prefill }: Props) {
+    const [size, setSize] = useState<PackageSize>(prefill);
 
     const rate = findRate(
         rates,

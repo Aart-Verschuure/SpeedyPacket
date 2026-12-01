@@ -13,7 +13,8 @@ class DemoUserSeeder extends Seeder
     /**
      * Een testaccount voor elke rol. Het wachtwoord is steeds "password".
      * Tweestapsverificatie is nog niet ingesteld: dat doet de gebruiker bij
-     * de eerste keer inloggen (het is verplicht).
+     * de eerste keer inloggen (het is verplicht). Met TWO_FACTOR_PER_ROLE=true
+     * deelt elke rol één 2FA (zie App\Support\RoleTwoFactor).
      */
     public function run(): void
     {

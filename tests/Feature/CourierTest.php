@@ -33,6 +33,12 @@ class CourierTest extends TestCase
         $this->seedReferenceData();
         $this->courier = User::factory()->courier()->create();
         $this->sender = User::factory()->sender()->create();
+
+        // Ophaalpunten worden echt opgezocht; in de test zonder internet.
+        Http::fake([
+            'api.pdok.nl/*' => Http::response(['response' => ['docs' => []]]),
+            'overpass-api.de/*' => Http::response(['elements' => []]),
+        ]);
     }
 
     private function packageOnTrip(?User $courier = null): package

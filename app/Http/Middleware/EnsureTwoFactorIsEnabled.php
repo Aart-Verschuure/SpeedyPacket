@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\RoleTwoFactor;
 use Closure;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,7 +22,8 @@ class EnsureTwoFactorIsEnabled
         /** @var User|null $user */
         $user = $request->user();
 
-        if ($user !== null && Features::enabled(Features::twoFactorAuthentication()) && ! $user->hasTwoFactorEnabled()) {
+        if ($user !== null && Features::enabled(Features::twoFactorAuthentication()) && ! $user->hasTwoFactorEnabled()
+            && ! RoleTwoFactor::adoptFor($user)) {
             Inertia::flash('toast', [
                 'type' => 'warning',
                 'message' => 'Stel eerst tweestapsverificatie in. Dat is verplicht voor alle gebruikers.',

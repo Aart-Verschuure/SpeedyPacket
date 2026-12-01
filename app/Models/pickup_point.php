@@ -2,43 +2,27 @@
 
 namespace App\Models;
 
-use App\Support\Postcode;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * Een echt ophaalpunt uit OpenStreetMap (zie App\Services\PickupPointService).
+ *
  * @property int $id
+ * @property string|null $osm_id
  * @property int $province_id
  * @property string $name
  * @property string $street
  * @property string $house_number
  * @property string $postal_code
  * @property string $city
+ * @property string|null $latitude
+ * @property string|null $longitude
  * @property string $opening_hours
  */
 class pickup_point extends Model
 {
-    protected $fillable = ['province_id', 'name', 'street', 'house_number', 'postal_code', 'city', 'opening_hours'];
-
-    /**
-     * De ophaalpunten die het dichtst bij een postcode liggen. "Dichtbij"
-     * betekent hier: het kleinste verschil tussen de cijfers van de postcode.
-     * Dat is een benadering, want we hebben geen echte coördinaten.
-     *
-     * @return Collection<int, self>
-     */
-    public static function nearest(string $postcode, int $limit = 5): Collection
-    {
-        $digits = Postcode::digits($postcode);
-
-        return self::query()
-            ->with('province')
-            ->get()
-            ->sortBy(fn (self $point) => abs(Postcode::digits($point->postal_code) - $digits))
-            ->take($limit)
-            ->values();
-    }
+    protected $fillable = ['osm_id', 'province_id', 'name', 'street', 'house_number', 'postal_code', 'city', 'latitude', 'longitude', 'opening_hours'];
 
     /**
      * @return BelongsTo<province, $this>

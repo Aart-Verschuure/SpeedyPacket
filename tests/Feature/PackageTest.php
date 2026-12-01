@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\package;
 use App\Models\status;
 use App\Models\User;
-use Database\Seeders\PickupPointSeeder;
 use Database\Seeders\PriceRateSeeder;
 use Database\Seeders\ProvinceSeeder;
 use Database\Seeders\StatusSeeder;
@@ -66,6 +65,27 @@ class PackageTest extends TestCase
     {
         $this->get(route('packages.index'))->assertRedirect(route('login'));
         $this->get(route('packages.create'))->assertRedirect(route('login'));
+    }
+
+    public function test_the_size_chosen_on_the_homepage_is_filled_in(): void
+    {
+        $user = User::factory()->sender()->create();
+
+        $this->actingAs($user)
+            ->get(route('packages.create', ['gewicht' => 5, 'lengte' => 60, 'breedte' => 40, 'hoogte' => 30]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('packages/create')
+                ->where('prefill', [
+                    'weight_kg' => '5',
+                    'length_cm' => '60',
+                    'width_cm' => '40',
+                    'height_cm' => '30',
+                ]));
+
+        $this->actingAs($user)
+            ->get(route('packages.create', ['gewicht' => 'abc']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('prefill.weight_kg', ''));
     }
 
     public function test_a_package_can_be_sent(): void
@@ -187,17 +207,5 @@ class PackageTest extends TestCase
                 ->where('stats.delivered', 1)
                 ->where('stats.on_the_way', 1)
                 ->has('recent', 2));
-    }
-
-    public function test_pickup_points_near_a_postcode_are_found(): void
-    {
-        $this->seed(PickupPointSeeder::class);
-
-        $this->actingAs(User::factory()->sender()->create())
-            ->get(route('pickup-points.index', ['postcode' => '3512 AB']))
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('pickup-points/index')
-                ->has('points', 5)
-                ->where('points.0.city', 'Utrecht'));
     }
 }

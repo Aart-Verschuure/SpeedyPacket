@@ -85,22 +85,26 @@ const rates = [
     {
         name: 'Brievenbuspakje',
         size: 'Tot 2 kg · max. 38 × 26 × 3 cm',
+        prefill: { gewicht: 2, lengte: 38, breedte: 26, hoogte: 3 },
         price: '4,25',
     },
     {
         name: 'Klein pakket',
         size: 'Tot 5 kg · max. 60 × 40 × 30 cm',
+        prefill: { gewicht: 5, lengte: 60, breedte: 40, hoogte: 30 },
         price: '6,95',
         popular: true,
     },
     {
         name: 'Middel pakket',
         size: 'Tot 10 kg · max. 100 × 50 × 50 cm',
+        prefill: { gewicht: 10, lengte: 100, breedte: 50, hoogte: 50 },
         price: '9,50',
     },
     {
         name: 'Groot pakket',
         size: 'Tot 23 kg · max. 175 × 78 × 58 cm',
+        prefill: { gewicht: 23, lengte: 175, breedte: 78, hoogte: 58 },
         price: '14,95',
     },
 ];
@@ -367,7 +371,7 @@ export default function Welcome() {
                                             {r.price}
                                         </p>
                                         <Link
-                                            href={packages.create()}
+                                            href={packages.create({ query: r.prefill })}
                                             className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900"
                                         >
                                             Verstuur dit pakket

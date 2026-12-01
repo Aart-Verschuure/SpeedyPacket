@@ -291,7 +291,8 @@ class package extends Model
 
     /**
      * Alleen de pakketten van één distributiecentrum: die er in het rek
-     * liggen, of die in de provincie van dat centrum bezorgd moeten worden.
+     * liggen, die in de provincie van dat centrum bezorgd moeten worden, of
+     * die meegegeven zijn aan een koerier van dat centrum.
      * Hetzelfde als distribution_center::hasPackage(), maar dan als query.
      *
      * @param  Builder<package>  $query
@@ -301,7 +302,8 @@ class package extends Model
     {
         $query->where(fn (Builder $q) => $q
             ->where('province_id', $center->province_id)
-            ->orWhereHas('storageLocation', fn (Builder $s) => $s->where('distribution_center_id', $center->id)));
+            ->orWhereHas('storageLocation', fn (Builder $s) => $s->where('distribution_center_id', $center->id))
+            ->orWhereHas('trip.courier', fn (Builder $c) => $c->where('distribution_center_id', $center->id)));
     }
 
     /**

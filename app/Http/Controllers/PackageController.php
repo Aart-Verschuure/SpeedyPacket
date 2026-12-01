@@ -77,7 +77,24 @@ class PackageController extends Controller
                 'name' => $user->name,
                 'address' => $user->addressLine(),
             ],
+            // Formaat dat op de homepagina is gekozen ("Verstuur dit pakket").
+            'prefill' => [
+                'weight_kg' => $this->prefillNumber($request, 'gewicht'),
+                'length_cm' => $this->prefillNumber($request, 'lengte'),
+                'width_cm' => $this->prefillNumber($request, 'breedte'),
+                'height_cm' => $this->prefillNumber($request, 'hoogte'),
+            ],
         ]);
+    }
+
+    /**
+     * Een positief getal uit de querystring als tekst, of een lege string.
+     */
+    private function prefillNumber(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        return is_numeric($value) && $value > 0 ? (string) $value : '';
     }
 
     /**

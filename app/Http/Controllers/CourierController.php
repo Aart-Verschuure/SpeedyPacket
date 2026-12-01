@@ -7,6 +7,7 @@ use App\Models\package;
 use App\Models\pickup_point;
 use App\Models\status;
 use App\Models\User;
+use App\Services\PickupPointService;
 use App\Services\TrafficService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,7 +68,7 @@ class CourierController extends Controller
     /**
      * De gegevens van één pakket, met de mogelijkheid om af te leveren.
      */
-    public function show(Request $request, package $package): Response
+    public function show(Request $request, package $package, PickupPointService $pickupPoints): Response
     {
         Gate::authorize('viewAsCourier', $package);
 
@@ -96,7 +97,7 @@ class CourierController extends Controller
             ],
             'canDeliver' => $package->step() === status::OUT_FOR_DELIVERY,
             'scanned' => $request->boolean('gescand'),
-            'pickupPoints' => pickup_point::nearest($package->order->delivery_postal_code, 3)->map(fn (pickup_point $p) => [
+            'pickupPoints' => ($pickupPoints->near($package->order->delivery_postal_code, 3) ?? collect())->map(fn (pickup_point $p) => [
                 'id' => $p->id,
                 'label' => "{$p->name}, {$p->street} {$p->house_number}, {$p->city}",
             ]),

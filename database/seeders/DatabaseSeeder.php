@@ -21,7 +21,6 @@ class DatabaseSeeder extends Seeder
             ProvinceSeeder::class,
             DistributionCenterSeeder::class,
             PriceRateSeeder::class,
-            PickupPointSeeder::class,
         ]);
 
         // Testdata: een account per rol (wachtwoord: password) en pakketten in alle fases.

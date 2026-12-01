@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\pickup_point;
+use App\Services\PickupPointService;
 use App\Support\Postcode;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,10 +14,11 @@ class PickupPointController extends Controller
     /**
      * Zoek ophaalpunten in de buurt van een postcode.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, PickupPointService $service): Response
     {
         $postcode = trim($request->string('postcode')->toString());
         $points = null;
+        $unavailable = false;
 
         if ($postcode !== '') {
             $request->validate(
@@ -24,7 +26,10 @@ class PickupPointController extends Controller
                 ['postcode.regex' => 'Vul een geldige postcode in, bijvoorbeeld 1234 AB.'],
             );
 
-            $points = pickup_point::nearest($postcode)->map(fn (pickup_point $point) => [
+            $found = $service->near($postcode);
+            $unavailable = $found === null;
+
+            $points = $found?->map(fn (pickup_point $point) => [
                 'id' => $point->id,
                 'name' => $point->name,
                 'address' => "{$point->street} {$point->house_number}",
@@ -38,6 +43,7 @@ class PickupPointController extends Controller
         return Inertia::render('pickup-points/index', [
             'postcode' => $postcode,
             'points' => $points,
+            'unavailable' => $unavailable,
         ]);
     }
 }

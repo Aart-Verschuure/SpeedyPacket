@@ -20,9 +20,14 @@ type PickupPoint = {
 type Props = {
     postcode: string;
     points: PickupPoint[] | null;
+    unavailable: boolean;
 };
 
-export default function PickupPointsIndex({ postcode, points }: Props) {
+export default function PickupPointsIndex({
+    postcode,
+    points,
+    unavailable,
+}: Props) {
     return (
         <>
             <Head title="Ophaalpunt vinden" />
@@ -70,7 +75,21 @@ export default function PickupPointsIndex({ postcode, points }: Props) {
                     )}
                 </Form>
 
-                {points && (
+                {unavailable && (
+                    <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:max-w-md dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                        De ophaalpunten kunnen nu niet worden opgehaald.
+                        Probeer het over een paar minuten opnieuw.
+                    </p>
+                )}
+
+                {points && points.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        Geen ophaalpunten gevonden bij{' '}
+                        {postcode.toUpperCase()}. Controleer de postcode.
+                    </p>
+                )}
+
+                {points && points.length > 0 && (
                     <div>
                         <h2 className="mb-3 font-semibold">
                             Ophaalpunten bij {postcode.toUpperCase()}
@@ -110,6 +129,10 @@ export default function PickupPointsIndex({ postcode, points }: Props) {
                                 </li>
                             ))}
                         </ul>
+                        <p className="mt-3 text-xs text-muted-foreground">
+                            Servicepunten, postkantoren en pakketautomaten uit
+                            OpenStreetMap (© OpenStreetMap-bijdragers).
+                        </p>
                     </div>
                 )}
             </div>

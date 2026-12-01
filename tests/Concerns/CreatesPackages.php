@@ -8,7 +8,6 @@ use App\Models\postcode_range;
 use App\Models\status;
 use App\Models\User;
 use Database\Seeders\DistributionCenterSeeder;
-use Database\Seeders\PickupPointSeeder;
 use Database\Seeders\PriceRateSeeder;
 use Database\Seeders\ProvinceSeeder;
 use Database\Seeders\RoleSeeder;
@@ -27,7 +26,6 @@ trait CreatesPackages
             ProvinceSeeder::class,
             DistributionCenterSeeder::class,
             PriceRateSeeder::class,
-            PickupPointSeeder::class,
         ]);
     }
 

@@ -135,6 +135,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Eén tweestapsverificatie per rol (testhulp)
+    |--------------------------------------------------------------------------
+    |
+    | Als één gebruiker 2FA instelt, krijgen alle gebruikers met dezelfde rol
+    | dezelfde sleutel. Handig om te testen; werkt nooit in productie.
+    |
+    */
+
+    'two_factor_per_role' => env('TWO_FACTOR_PER_ROLE', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Passkeys
     |--------------------------------------------------------------------------
     |

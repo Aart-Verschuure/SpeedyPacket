@@ -45,13 +45,15 @@ class distribution_center extends Model
     }
 
     /**
-     * Ligt het pakket in dit centrum, of moet het in de provincie van dit
-     * centrum bezorgd worden?
+     * Ligt het pakket in dit centrum, moet het in de provincie van dit
+     * centrum bezorgd worden, of is het meegegeven aan een koerier van dit
+     * centrum? (Na het uitschrijven ligt het niet meer in het rek.)
      */
     public function hasPackage(package $package): bool
     {
         return $package->province_id === $this->province_id
-            || $package->storageLocation?->distribution_center_id === $this->id;
+            || $package->storageLocation?->distribution_center_id === $this->id
+            || $package->trip?->courier?->distribution_center_id === $this->id;
     }
 
     /**

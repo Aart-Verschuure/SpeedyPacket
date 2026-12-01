@@ -4,13 +4,20 @@ namespace App\Providers;
 
 use App\Models\package;
 use App\Policies\PackagePolicy;
+use App\Support\RoleTwoFactor;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Fortify\Events\RecoveryCodeReplaced;
+use Laravel\Fortify\Events\RecoveryCodesGenerated;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
+use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationEvent;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -33,6 +40,17 @@ class AppServiceProvider extends ServiceProvider
 
         // Nederlandse URL's, bijvoorbeeld /zendingen/nieuw en /zendingen/1/bewerken.
         Route::resourceVerbs(['create' => 'nieuw', 'edit' => 'bewerken']);
+
+        // Testhulp: één 2FA per rol (zie RoleTwoFactor).
+        Event::listen(
+            [
+                TwoFactorAuthenticationConfirmed::class,
+                TwoFactorAuthenticationDisabled::class,
+                RecoveryCodesGenerated::class,
+                RecoveryCodeReplaced::class,
+            ],
+            fn (TwoFactorAuthenticationEvent|RecoveryCodesGenerated|RecoveryCodeReplaced $event) => RoleTwoFactor::shareFrom($event->user),
+        );
     }
 
     /**

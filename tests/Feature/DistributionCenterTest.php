@@ -118,6 +118,28 @@ class DistributionCenterTest extends TestCase
         $this->assertSame($courier->id, $package->trip->courier_id);
     }
 
+    public function test_a_package_for_another_province_stays_visible_after_check_out(): void
+    {
+        $courier = User::factory()->courier()->create(['distribution_center_id' => $this->warehouse->distribution_center_id]);
+        $package = $this->makePackage($this->sender, null, status::TO_DISTRIBUTION_CENTER, [
+            'delivery_postal_code' => '4331 AJ',
+            'delivery_city' => 'Middelburg',
+        ]);
+
+        $this->actingAs($this->warehouse)->post(route('dc.scan.store'), ['code' => $package->tracking_code]);
+        $this->actingAs($this->warehouse)->post(route('dc.packages.advance', $package));
+
+        $this->actingAs($this->warehouse)
+            ->post(route('dc.packages.checkout', $package), ['courier_id' => $courier->id])
+            ->assertRedirect(route('dc.packages.show', $package));
+
+        // Het pakket ligt niet meer in het rek, maar hoort nog bij dit centrum.
+        $this->actingAs($this->warehouse)->get(route('dc.packages.show', $package))->assertOk();
+        $this->actingAs($this->warehouse)
+            ->get(route('dc.centers.show', ['center' => $this->warehouse->distribution_center_id, 'filter' => 'koerier']))
+            ->assertInertia(fn (Assert $page) => $page->where('packages.data.0.id', $package->id));
+    }
+
     public function test_only_the_warehouse_employee_may_check_out(): void
     {
         $courier = User::factory()->courier()->create();

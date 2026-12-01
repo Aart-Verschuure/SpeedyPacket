@@ -36,6 +36,12 @@ return [
     ],
 
     // Verkeersinformatie voor de koerier (open data van het NDW).
+    'pickup_points' => [
+        'geocoder_url' => env('PDOK_LOCATIESERVER_URL', 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/free'),
+        'reverse_url' => env('PDOK_REVERSE_URL', 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse'),
+        'overpass_urls' => explode(',', (string) env('OVERPASS_API_URLS', 'https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter')),
+    ],
+
     'traffic' => [
         'url' => env('TRAFFIC_API_URL', 'https://opendata.ndw.nu/actueel_beeld.xml.gz'),
     ],
