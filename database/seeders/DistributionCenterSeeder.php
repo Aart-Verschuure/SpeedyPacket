@@ -9,43 +9,41 @@ use Illuminate\Database\Seeder;
 class DistributionCenterSeeder extends Seeder
 {
     /**
-     * Een distributiecentrum per provincie (verzonnen adressen).
+     * Zes distributiecentra (verzonnen adressen). Elk centrum ligt in de eerste
+     * provincie en verwerkt ook de pakketten voor de tweede.
      */
     public function run(): void
     {
         $centers = [
-            // provincie => [plaats, straat, huisnummer, postcode]
-            'Groningen' => ['Groningen', 'Zernikepark', '10', '9747 AN'],
-            'Friesland' => ['Leeuwarden', 'Hemrik', '45', '8912 AL'],
-            'Drenthe' => ['Assen', 'Industrieweg', '8', '9403 AB'],
-            'Overijssel' => ['Zwolle', 'Hessenpoort', '20', '8028 PZ'],
-            'Flevoland' => ['Almere', 'Fortuneweg', '3', '1338 ZZ'],
-            'Gelderland' => ['Arnhem', 'Kleefse Waard', '16', '6812 AH'],
-            'Utrecht' => ['Utrecht', 'Lage Weide', '27', '3542 AB'],
-            'Noord-Holland' => ['Amsterdam', 'Westpoort', '120', '1047 HL'],
-            'Zuid-Holland' => ['Gouda', 'Goudse Poort', '5', '2803 PS'],
-            'Zeeland' => ['Middelburg', 'Arnestein', '12', '4338 PA'],
-            'Noord-Brabant' => ['Eindhoven', 'Flight Forum', '40', '5657 DB'],
-            'Limburg' => ['Venlo', 'Trade Port', '9', '5928 RC'],
+            // plaats => [straat, huisnummer, postcode, [eigen provincie, tweede provincie]]
+            'Groningen' => ['Zernikepark', '10', '9747 AN', ['Groningen', 'Friesland']],
+            'Zwolle' => ['Hessenpoort', '20', '8028 PZ', ['Overijssel', 'Drenthe']],
+            'Arnhem' => ['Kleefse Waard', '16', '6812 AH', ['Gelderland', 'Flevoland']],
+            'Utrecht' => ['Lage Weide', '27', '3542 AB', ['Utrecht', 'Noord-Holland']],
+            'Middelburg' => ['Arnestein', '12', '4338 PA', ['Zeeland', 'Zuid-Holland']],
+            'Eindhoven' => ['Flight Forum', '40', '5657 DB', ['Noord-Brabant', 'Limburg']],
         ];
 
-        foreach ($centers as $provinceName => [$city, $street, $number, $postcode]) {
-            $province = province::query()->where('name', $provinceName)->first();
+        foreach ($centers as $city => [$street, $number, $postcode, $provinceNames]) {
+            $provinces = province::query()->whereIn('name', $provinceNames)->get()->keyBy('name');
+            $home = $provinces->get($provinceNames[0]);
 
-            if ($province === null) {
+            if ($home === null) {
                 continue;
             }
 
-            distribution_center::query()->updateOrCreate(
+            $center = distribution_center::query()->updateOrCreate(
                 ['name' => "DC {$city}"],
                 [
-                    'province_id' => $province->id,
+                    'province_id' => $home->id,
                     'street' => $street,
                     'house_number' => $number,
                     'postal_code' => $postcode,
                     'city' => $city,
                 ],
             );
+
+            province::query()->whereKey($provinces->pluck('id'))->update(['distribution_center_id' => $center->id]);
         }
     }
 }

@@ -7,12 +7,9 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Testhulp: één tweestapsverificatie per rol. Stelt één koerier 2FA in, dan
- * krijgen alle koeriers dezelfde sleutel en herstelcodes; zo log je met één
- * code in je authenticator-app in op elk koeriersaccount. Hetzelfde geldt
- * voor de andere rollen.
- *
- * Staat aan met TWO_FACTOR_PER_ROLE=true in .env en werkt nooit in productie.
+ * Voor het testen: alle accounts met dezelfde rol delen één 2FA-sleutel,
+ * zodat één code in de authenticator-app voor alle koeriers (enz.) werkt.
+ * Aan met TWO_FACTOR_PER_ROLE=true, nooit in productie.
  */
 class RoleTwoFactor
 {

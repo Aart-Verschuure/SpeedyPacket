@@ -15,9 +15,8 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * Retourneren: binnen 30 dagen na bezorging. De ontvanger betaalt de
- * retourkosten, brengt het pakket naar het distributiecentrum en daarna
- * gaat het terug naar de verzender.
+ * Retour binnen 30 dagen na bezorging. De ontvanger betaalt en brengt het
+ * pakket naar het DC, daarna gaat het terug naar de verzender.
  */
 class RetourController extends Controller
 {
@@ -109,7 +108,7 @@ class RetourController extends Controller
             'package' => $package,
             'returnCode' => $returnCode,
             'qr' => QrCode::dataUri("SpeedyPacket retour\n{$returnCode}\nTrack: {$package->tracking_code}", 160),
-            'center' => distribution_center::query()->where('province_id', $package->province_id)->first(),
+            'center' => distribution_center::forProvince($package->province_id),
             'days' => package::RETOUR_DAYS,
         ])->download("retourbon-{$package->tracking_code}.pdf");
     }

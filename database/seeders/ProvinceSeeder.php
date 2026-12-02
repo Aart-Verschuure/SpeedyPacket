@@ -8,10 +8,8 @@ use Illuminate\Database\Seeder;
 class ProvinceSeeder extends Seeder
 {
     /**
-     * Vult de 12 provincies met hun postcodegebieden.
-     *
-     * Let op: de postcodegebieden zijn een vereenvoudiging. In het echt
-     * lopen de provinciegrenzen niet precies gelijk met hele postcodereeksen.
+     * De 12 provincies met postcodegebieden (vereenvoudigd, de echte grenzen
+     * lopen niet precies gelijk met de postcodes).
      */
     public function run(): void
     {

@@ -80,9 +80,8 @@ class OrderController extends Controller
     }
 
     /**
-     * Slaat de bestelling op. Het pakket krijgt meteen een trackingcode, die
-     * de ontvanger per e-mail krijgt. Gewicht en afmetingen vult de
-     * verzender later in bij het aanmelden.
+     * Slaat de bestelling op en mailt de trackingcode naar de ontvanger.
+     * Gewicht en afmetingen vult de verzender later in.
      */
     public function store(StoreOrderRequest $request): RedirectResponse
     {

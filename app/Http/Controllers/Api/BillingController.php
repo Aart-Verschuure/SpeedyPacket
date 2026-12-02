@@ -9,11 +9,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 /**
- * De beveiligde API voor het facturatiesysteem. Het facturatiesysteem leest
- * hier de bezorgde pakketten uit. Bij het uitlezen wordt het pakket als
- * gefactureerd gemarkeerd, zodat het niet nog een keer gefactureerd wordt.
- * Een pakket dat retour gaat, mag wel gefactureerd worden: de retour zelf
- * (de retourkosten) wordt apart uitgelezen.
+ * API voor het facturatiesysteem: geeft de bezorgde pakketten en retouren
+ * terug en markeert ze als gefactureerd, zodat niets dubbel gefactureerd
+ * wordt. Retourkosten komen apart mee.
  */
 class BillingController extends Controller
 {

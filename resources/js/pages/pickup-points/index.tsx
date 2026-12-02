@@ -77,15 +77,15 @@ export default function PickupPointsIndex({
 
                 {unavailable && (
                     <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:max-w-md dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-                        De ophaalpunten kunnen nu niet worden opgehaald.
-                        Probeer het over een paar minuten opnieuw.
+                        De ophaalpunten kunnen nu niet worden opgehaald. Probeer
+                        het over een paar minuten opnieuw.
                     </p>
                 )}
 
                 {points && points.length === 0 && (
                     <p className="text-sm text-muted-foreground">
-                        Geen ophaalpunten gevonden bij{' '}
-                        {postcode.toUpperCase()}. Controleer de postcode.
+                        Geen ophaalpunten gevonden bij {postcode.toUpperCase()}.
+                        Controleer de postcode.
                     </p>
                 )}
 

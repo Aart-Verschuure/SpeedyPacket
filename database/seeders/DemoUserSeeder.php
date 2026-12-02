@@ -11,10 +11,8 @@ use Illuminate\Support\Facades\Hash;
 class DemoUserSeeder extends Seeder
 {
     /**
-     * Een testaccount voor elke rol. Het wachtwoord is steeds "password".
-     * Tweestapsverificatie is nog niet ingesteld: dat doet de gebruiker bij
-     * de eerste keer inloggen (het is verplicht). Met TWO_FACTOR_PER_ROLE=true
-     * deelt elke rol één 2FA (zie App\Support\RoleTwoFactor).
+     * Testaccount per rol, wachtwoord "password". 2FA stel je in bij de eerste
+     * login (zie ook App\Support\RoleTwoFactor).
      */
     public function run(): void
     {

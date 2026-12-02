@@ -9,10 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
- * Een bestelling. Bij een bestelling van een ontvanger met account is
- * user_id de ontvanger; meldt een verzender een pakket aan voor iemand
- * zonder account, dan is user_id leeg en staat het e-mailadres in
- * receiver_email.
+ * user_id is de ontvanger met account. Heeft de ontvanger geen account, dan
+ * is user_id leeg en staat het e-mailadres in receiver_email.
  *
  * @property int $id
  * @property int|null $user_id

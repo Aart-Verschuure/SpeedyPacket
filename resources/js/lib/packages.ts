@@ -56,9 +56,8 @@ export type PriceRate = {
 };
 
 /**
- * Zoekt het goedkoopste tarief waar het pakket in past. Dit is dezelfde
- * regel als op de server (price_rate::forPackage); de server bepaalt de
- * uiteindelijke prijs.
+ * Goedkoopste tarief waar het pakket in past (zelfde als price_rate::forPackage,
+ * maar de server bepaalt de echte prijs).
  */
 export function findRate(
     rates: PriceRate[],

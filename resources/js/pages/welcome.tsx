@@ -5,10 +5,12 @@ import {
     ChevronDown,
     Clock,
     Leaf,
+    Mail,
     MapPin,
     Menu,
     Package,
     PackageSearch,
+    Phone,
     RotateCcw,
     Send,
     ShieldCheck,
@@ -18,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import Chatbot from '@/components/chatbot';
+import { contact } from '@/lib/contact';
 import packages from '@/routes/packages';
 import pickupPoints from '@/routes/pickup-points';
 import retours from '@/routes/retours';
@@ -175,7 +178,7 @@ export default function Welcome() {
                         </div>
                         <div className="flex items-center gap-2">
                             <Clock className="size-3.5" />
-                            Klantenservice bereikbaar ma t/m vrij, 08:30 – 17:00
+                            Klantenservice bereikbaar {contact.hours}
                         </div>
                     </div>
                 </div>
@@ -371,7 +374,9 @@ export default function Welcome() {
                                             {r.price}
                                         </p>
                                         <Link
-                                            href={packages.create({ query: r.prefill })}
+                                            href={packages.create({
+                                                query: r.prefill,
+                                            })}
                                             className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900"
                                         >
                                             Verstuur dit pakket
@@ -479,12 +484,22 @@ export default function Welcome() {
                                     Staat je vraag er niet tussen? Neem dan
                                     contact op met onze klantenservice.
                                 </p>
-                                <a
-                                    href="mailto:service@speedypacket.nl"
-                                    className="mt-6 inline-flex items-center gap-2 rounded-full border border-blue-950 px-5 py-2.5 text-sm font-semibold text-blue-950 transition hover:bg-blue-950 hover:text-white"
-                                >
-                                    Contact opnemen
-                                </a>
+                                <div className="mt-6 flex flex-wrap gap-3">
+                                    <a
+                                        href={`mailto:${contact.email}`}
+                                        className="inline-flex items-center gap-2 rounded-full border border-blue-950 px-5 py-2.5 text-sm font-semibold text-blue-950 transition hover:bg-blue-950 hover:text-white"
+                                    >
+                                        <Mail className="size-4" />
+                                        Mail ons
+                                    </a>
+                                    <a
+                                        href={contact.phoneHref}
+                                        className="inline-flex items-center gap-2 rounded-full border border-blue-950 px-5 py-2.5 text-sm font-semibold text-blue-950 transition hover:bg-blue-950 hover:text-white"
+                                    >
+                                        <Phone className="size-4" />
+                                        {contact.phone}
+                                    </a>
+                                </div>
                             </div>
                             <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white lg:col-span-2">
                                 {faqs.map((faq, i) => (

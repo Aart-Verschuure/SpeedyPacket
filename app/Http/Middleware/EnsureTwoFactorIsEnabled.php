@@ -11,9 +11,8 @@ use Laravel\Fortify\Features;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Tweestapsverificatie is verplicht voor iedereen (PvE). Wie het nog niet
- * heeft ingesteld, wordt naar de beveiligingsinstellingen gestuurd en kan
- * de rest van de applicatie pas daarna gebruiken.
+ * 2FA is verplicht (PvE). Zonder 2FA word je naar de beveiligingsinstellingen
+ * gestuurd tot je het hebt ingesteld.
  */
 class EnsureTwoFactorIsEnabled
 {

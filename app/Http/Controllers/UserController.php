@@ -12,9 +12,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Accountbeheer voor de systeembeheerder. Alle gebruikers (ook verzenders
- * en ontvangers) staan hier en worden van hieruit beheerd. Verwijderen kan
- * hier niet: gegevens verwijdert alleen de gebruiker zelf.
+ * Accountbeheer voor de beheerder (alle gebruikers): rol en centrum wijzigen,
+ * (de)activeren en 2FA resetten. Verwijderen kan hier niet, dat doet alleen
+ * de gebruiker zelf.
  */
 class UserController extends Controller
 {
@@ -47,6 +47,7 @@ class UserController extends Controller
                 'role' => role::LABELS[$user->roleName()],
                 'distribution_center' => $user->distributionCenter?->name,
                 'two_factor' => $user->hasTwoFactorEnabled(),
+                'active' => $user->isActive(),
             ]);
 
         return Inertia::render('admin/users/index', [
@@ -56,7 +57,7 @@ class UserController extends Controller
         ]);
     }
 
-    public function edit(User $user): Response
+    public function edit(Request $request, User $user): Response
     {
         return Inertia::render('admin/users/edit', [
             'user' => [
@@ -69,6 +70,8 @@ class UserController extends Controller
                 'role' => $user->roleName(),
                 'distribution_center_id' => $user->distribution_center_id,
                 'two_factor' => $user->hasTwoFactorEnabled(),
+                'deactivated_at' => $user->deactivated_at?->format('d-m-Y H:i'),
+                'is_self' => $user->is($request->user()),
                 'created_at' => $user->created_at?->format('d-m-Y'),
             ],
             'roles' => role::LABELS,
@@ -106,5 +109,49 @@ class UserController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => "Het account van {$user->name} is bijgewerkt."]);
 
         return to_route('admin.users.index');
+    }
+
+    /**
+     * Account blokkeren: de gebruiker kan niet meer inloggen en wordt bij
+     * zijn volgende klik uitgelogd. Alle gegevens blijven bewaard.
+     */
+    public function deactivate(Request $request, User $user): RedirectResponse
+    {
+        if ($user->is($request->user())) {
+            return back()->withErrors(['status' => 'Je kunt je eigen account niet deactiveren.']);
+        }
+
+        // Een centrum moet een actieve magazijnmedewerker houden.
+        if (($message = distribution_center::lastStaffMessage($user)) !== null) {
+            return back()->withErrors(['status' => $message]);
+        }
+
+        $user->forceFill(['deactivated_at' => now()])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Het account van {$user->name} is gedeactiveerd."]);
+
+        return back();
+    }
+
+    public function activate(User $user): RedirectResponse
+    {
+        $user->forceFill(['deactivated_at' => null])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Het account van {$user->name} is weer actief."]);
+
+        return back();
+    }
+
+    /**
+     * Bijvoorbeeld als iemand zijn telefoon kwijt is: bij de volgende keer
+     * inloggen stelt hij de tweestapsverificatie opnieuw in.
+     */
+    public function resetTwoFactor(User $user): RedirectResponse
+    {
+        $user->resetTwoFactor();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "De tweestapsverificatie van {$user->name} is gereset."]);
+
+        return back();
     }
 }

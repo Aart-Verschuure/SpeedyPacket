@@ -17,9 +17,8 @@ class CreateNewUser implements CreatesNewUsers
     use PasswordValidationRules, ProfileValidationRules;
 
     /**
-     * Registreert een nieuwe ontvanger of verzender. Bij registratie vult
-     * de gebruiker zijn NAW-gegevens, telefoonnummer en e-mailadres in,
-     * zodat het systeem weet waar pakketten naartoe moeten.
+     * Registreert een ontvanger of verzender, met NAW-gegevens, telefoon en
+     * e-mail (nodig om pakketten te kunnen bezorgen).
      *
      * @param  array<string, string>  $input
      */

@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Een distributiecentrum. Er is er een per provincie; het centrum in de
- * provincie van de ontvanger is ook het lokale verzamelpunt.
+ * Een distributiecentrum. Het ligt in één provincie (province_id), maar kan
+ * pakketten voor meerdere provincies verwerken (provinces). Het centrum dat
+ * de provincie van de ontvanger bedient, is ook het lokale verzamelpunt.
  *
  * @property int $id
  * @property int $province_id
@@ -18,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $postal_code
  * @property string $city
  * @property-read province $province
+ * @property-read Collection<int, province> $provinces
  */
 class distribution_center extends Model
 {
@@ -30,50 +33,59 @@ class distribution_center extends Model
     public static function forEmployee(User $user, package $package): ?self
     {
         return $user->distributionCenter
-            ?? self::query()->where('province_id', $package->province_id)->first()
+            ?? self::forProvince($package->province_id)
             ?? self::query()->orderBy('id')->first();
     }
 
     /**
      * Het distributiecentrum waar een pakket nu bij hoort: het centrum waar
-     * het in het rek ligt, anders het centrum in de provincie van de ontvanger.
+     * het in het rek ligt, anders het centrum dat de provincie van de
+     * ontvanger bedient.
      */
     public static function forPackage(package $package): ?self
     {
         return $package->storageLocation->distributionCenter
-            ?? self::query()->where('province_id', $package->province_id)->first();
+            ?? self::forProvince($package->province_id);
     }
 
     /**
-     * Ligt het pakket in dit centrum, moet het in de provincie van dit
-     * centrum bezorgd worden, of is het meegegeven aan een koerier van dit
-     * centrum? (Na het uitschrijven ligt het niet meer in het rek.)
+     * Het centrum dat pakketten voor deze provincie verwerkt.
+     */
+    public static function forProvince(?int $provinceId): ?self
+    {
+        return self::query()->whereHas('provinces', fn ($q) => $q->whereKey($provinceId))->first();
+    }
+
+    /**
+     * Hoort het pakket bij dit centrum? Dus: in het rek, bezorgadres in een
+     * provincie van dit centrum, of meegegeven aan een koerier van hier.
      */
     public function hasPackage(package $package): bool
     {
-        return $package->province_id === $this->province_id
+        return $package->province->distribution_center_id === $this->id
             || $package->storageLocation?->distribution_center_id === $this->id
             || $package->trip?->courier?->distribution_center_id === $this->id;
     }
 
     /**
      * Elk centrum heeft minimaal één medewerker van deze rollen nodig.
+     * Koeriers horen hier niet bij: elk centrum kan elke koerier kiezen.
      *
      * @var list<string>
      */
-    public const REQUIRED_STAFF = [role::WAREHOUSE, role::COURIER];
+    public const REQUIRED_STAFF = [role::WAREHOUSE];
 
     /**
-     * Hoeveel medewerkers met deze rol bij dit centrum werken.
+     * Hoeveel actieve medewerkers met deze rol bij dit centrum werken.
      */
     public function staffCount(string $roleName): int
     {
-        return $this->employees()->whereHas('role', fn ($q) => $q->where('name', $roleName))->count();
+        return $this->employees()->active()->whereHas('role', fn ($q) => $q->where('name', $roleName))->count();
     }
 
     /**
-     * Is deze gebruiker de laatste magazijnmedewerker of koerier van zijn
-     * centrum? Dan geeft dit een foutmelding terug, anders null.
+     * Is deze gebruiker de laatste magazijnmedewerker van zijn centrum?
+     * Dan geeft dit een foutmelding terug, anders null.
      */
     public static function lastStaffMessage(User $user): ?string
     {
@@ -105,6 +117,28 @@ class distribution_center extends Model
     public function province(): BelongsTo
     {
         return $this->belongsTo(province::class);
+    }
+
+    /**
+     * De provincies waarvoor dit centrum pakketten verwerkt.
+     *
+     * @return HasMany<province, $this>
+     */
+    public function provinces(): HasMany
+    {
+        return $this->hasMany(province::class);
+    }
+
+    /**
+     * Bijvoorbeeld "Groningen en Friesland".
+     */
+    public function provinceNames(): string
+    {
+        $names = $this->provinces->sortBy('name')->pluck('name');
+
+        return $names->count() > 1
+            ? $names->slice(0, -1)->implode(', ').' en '.$names->last()
+            : (string) $names->first();
     }
 
     /**

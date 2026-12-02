@@ -185,6 +185,8 @@ class CourierTest extends TestCase
             ->get(route('courier.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('traffic.0.province', 'Utrecht')
+                // De kaart zoomt in op het rayon.
+                ->where('traffic.0.bounds', [51.95, 52.31, 4.79, 5.64])
                 ->where('traffic.0.available', true)
                 ->where('traffic.0.total', 2)
                 // De file eerst, dan de afsluiting; niet het oude ongeval, de
@@ -206,22 +208,24 @@ class CourierTest extends TestCase
         $middelburg = distribution_center::whereHas('province', fn ($q) => $q->where('name', 'Zeeland'))->firstOrFail();
         $this->courier->forceFill(['distribution_center_id' => $middelburg->id])->save();
 
-        // Zonder pakketten: alleen het eigen rayon (Zeeland).
-        $this->actingAs($this->courier)
-            ->get(route('courier.index'))
-            ->assertInertia(fn (Assert $page) => $page
-                ->has('traffic', 1)
-                ->where('traffic.0.province', 'Zeeland'));
-
-        // Met een pakket voor Utrecht: eerst Zeeland, daarna Utrecht.
-        $this->packageOnTrip();
-
+        // Zonder pakketten: alleen het eigen rayon. DC Middelburg bedient Zeeland en Zuid-Holland.
         $this->actingAs($this->courier)
             ->get(route('courier.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->has('traffic', 2)
                 ->where('traffic.0.province', 'Zeeland')
-                ->where('traffic.1.province', 'Utrecht'));
+                ->where('traffic.1.province', 'Zuid-Holland'));
+
+        // Met een pakket voor Utrecht: eerst het eigen rayon, daarna Utrecht.
+        $this->packageOnTrip();
+
+        $this->actingAs($this->courier)
+            ->get(route('courier.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('traffic', 3)
+                ->where('traffic.0.province', 'Zeeland')
+                ->where('traffic.1.province', 'Zuid-Holland')
+                ->where('traffic.2.province', 'Utrecht'));
     }
 
     public function test_when_the_traffic_data_is_unavailable_the_page_still_works(): void

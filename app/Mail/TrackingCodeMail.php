@@ -21,9 +21,8 @@ class TrackingCodeMail extends Mailable
     public function __construct(public package $package) {}
 
     /**
-     * Stuurt de mail naar de ontvanger. Lukt het versturen niet (de mailserver
-     * is bijvoorbeeld niet bereikbaar), dan wordt de fout gelogd maar gaat de
-     * bestelling gewoon door: de code staat ook in het overzicht.
+     * Mailt de ontvanger. Mislukt dat, dan loggen we de fout en gaat de
+     * bestelling gewoon door (de code staat ook in het overzicht).
      */
     public static function sendFor(package $package): void
     {

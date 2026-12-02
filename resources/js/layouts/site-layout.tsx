@@ -3,6 +3,7 @@ import type { InertiaLinkProps } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, Clock, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import BrandLogo from '@/components/brand-logo';
+import ContactStrip from '@/components/contact-strip';
 import ThemeToggle from '@/components/theme-toggle';
 import {
     DropdownMenu,
@@ -11,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { contact } from '@/lib/contact';
 import { dashboard, home, volgen } from '@/routes';
 import admin from '@/routes/admin';
 import courier from '@/routes/courier';
@@ -83,10 +85,9 @@ function navItemsFor(role: Auth['role']): NavLink[] {
 }
 
 /**
- * De layout voor ingelogde klanten, in dezelfde stijl als de publieke
- * homepagina: witte menubalk, blauwe banner en de inhoud daaroverheen.
+ * Layout voor ingelogde klanten, zelfde stijl als de homepagina.
  *
- * - breadcrumbs: het kruimelpad dat in de banner staat
+ * - breadcrumbs: kruimelpad in de banner
  * - title / description: optionele grote kop in de banner
  * - bare: zet de inhoud niet in een wit vlak (voor het dashboard)
  */
@@ -108,9 +109,8 @@ export default function SiteLayout({
     const [mobileOpen, setMobileOpen] = useState(false);
     const navItems = navItemsFor(auth.role);
 
-    // Een overzicht niet laten oplichten op de "nieuw"-pagina eronder
-    // (/zendingen/nieuw en /bestellingen/nieuw), en "Distributiecentrum"
-    // niet op de scan- en takenpagina's.
+    // Overzicht niet actief tonen op de "nieuw"-pagina's, en
+    // "Distributiecentrum" niet op scannen/taken.
     const isActive = (item: NavLink) => {
         if (item.title === 'Mijn zendingen' || item.title === 'Zendingen') {
             return (
@@ -150,7 +150,7 @@ export default function SiteLayout({
                     </Link>
                     <div className="flex items-center gap-2">
                         <Clock className="size-3.5" />
-                        Klantenservice bereikbaar ma t/m za, 08:00 – 20:00
+                        Klantenservice bereikbaar {contact.hours}
                     </div>
                 </div>
             </div>
@@ -299,6 +299,11 @@ export default function SiteLayout({
                     <div className="rounded-2xl border bg-card p-2 text-card-foreground shadow-lg shadow-slate-900/5 sm:p-4">
                         {children}
                     </div>
+                )}
+
+                {/* Klanten krijgen onderaan snelle links naar de klantenservice */}
+                {(auth.role === 'ontvanger' || auth.role === 'verzender') && (
+                    <ContactStrip />
                 )}
             </main>
 

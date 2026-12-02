@@ -7,14 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Voegt de SpeedyPacket-velden toe aan de bestaande users-tabel.
-     *
-     * De users-tabel zelf (met email, password, enz.) wordt al gemaakt door
-     * 0001_01_01_000000_create_users_table en de twee-factor-kolommen door
-     * 2025_08_14_170933_add_two_factor_columns_to_users_table.
-     *
-     * De velden zijn nullable, zodat registreren via Fortify (alleen naam,
-     * e-mail en wachtwoord) blijft werken.
+     * Extra SpeedyPacket-velden op de users-tabel. Nullable, zodat de
+     * standaard Fortify-registratie blijft werken.
      */
     public function up(): void
     {

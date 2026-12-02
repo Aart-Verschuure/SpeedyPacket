@@ -6,6 +6,8 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +30,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
+ * @property Carbon|null $deactivated_at gezet door de beheerder; dan kan de gebruiker niet inloggen
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -57,6 +60,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'deactivated_at' => 'datetime',
         ];
     }
 
@@ -82,10 +86,39 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasRole(role::ADMIN);
     }
 
+    public function isActive(): bool
+    {
+        return $this->deactivated_at === null;
+    }
+
     /**
-     * Alleen de coördinator (en de beheerder) ziet alle distributiecentra en
-     * kan ertussen wisselen. Magazijnmedewerkers en koeriers zien alleen hun
-     * eigen centrum.
+     * Alleen accounts die niet gedeactiveerd zijn.
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->whereNull('deactivated_at');
+    }
+
+    /**
+     * Haalt de tweestapsverificatie weg, bijvoorbeeld als iemand zijn telefoon
+     * kwijt is. Bij de volgende keer inloggen moet hij die opnieuw instellen.
+     * Rechtstreeks opgeslagen (zonder Fortify-events), zodat het bij
+     * TWO_FACTOR_PER_ROLE niet de 2FA van de hele rol weghaalt.
+     */
+    public function resetTwoFactor(): void
+    {
+        $this->forceFill([
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+        ])->save();
+    }
+
+    /**
+     * Coördinator en beheerder zien alle centra, de rest alleen het eigen centrum.
      */
     public function seesAllDistributionCenters(): bool
     {

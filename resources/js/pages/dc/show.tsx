@@ -65,7 +65,7 @@ type Props = {
     };
     nextStep: string | null;
     checkoutStep: string | null;
-    couriers: { id: number; name: string }[];
+    couriers: { id: number; name: string; center: string | null }[];
     deviationTypes: Record<string, string>;
 };
 
@@ -266,16 +266,16 @@ export default function DcShow({
                                                         value={c.id}
                                                     >
                                                         {c.name}
+                                                        {c.center &&
+                                                            ` (${c.center})`}
                                                     </option>
                                                 ))}
                                             </select>
                                             {couriers.length === 0 && (
                                                 <p className="text-sm text-amber-700 dark:text-amber-400">
-                                                    Er zijn geen koeriers
-                                                    gekoppeld aan dit
-                                                    distributiecentrum. De
-                                                    beheerder kan dit instellen
-                                                    bij Gebruikers.
+                                                    Er zijn nog geen koeriers.
+                                                    De beheerder kan die
+                                                    aanmaken bij Gebruikers.
                                                 </p>
                                             )}
                                             <InputError

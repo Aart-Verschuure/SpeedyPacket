@@ -7,12 +7,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * - Een bestelling kan door een ontvanger met account geplaatst worden,
-     *   maar een verzender kan ook een pakket aanmelden voor iemand zonder
-     *   account. Daarom mag orders.user_id leeg zijn en bewaren we het
-     *   e-mailadres en telefoonnummer van de ontvanger bij de bestelling.
-     * - Bij een bestelling door de ontvanger zijn gewicht, afmetingen en prijs
-     *   nog niet bekend: die vult de verzender in bij het aanmelden.
+     * - orders.user_id mag leeg (ontvanger zonder account); dan staan e-mail
+     *   en telefoon van de ontvanger bij de bestelling.
+     * - Gewicht, afmetingen en prijs vult de verzender pas later in.
      */
     public function up(): void
     {

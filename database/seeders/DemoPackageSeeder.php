@@ -17,9 +17,7 @@ use Illuminate\Database\Seeder;
 class DemoPackageSeeder extends Seeder
 {
     /**
-     * Voorbeeldpakketten in alle fases, zodat elke rol iets te doen heeft:
-     * de verzender moet aanmelden, het DC moet sorteren, de koerier moet
-     * bezorgen en de ontvanger kan volgen en retourneren.
+     * Voorbeeldpakketten in alle fases, zodat elke rol iets te doen heeft.
      */
     public function run(): void
     {
@@ -32,7 +30,10 @@ class DemoPackageSeeder extends Seeder
 
         $this->seedSanne($sender, $bookshop, $warehouse, $courier);
 
-        if ($receiver === null || $sender === null || $bookshop === null || $courier === null || $sender->packages()->exists()) {
+        // Niet kijken of de webwinkel al pakketten heeft: die van Sanne hierboven tellen dan ook mee.
+        $alreadySeeded = order::query()->where('description', 'Wollen trui, maat M')->exists();
+
+        if ($receiver === null || $sender === null || $bookshop === null || $courier === null || $alreadySeeded) {
             return;
         }
 
@@ -81,9 +82,8 @@ class DemoPackageSeeder extends Seeder
     }
 
     /**
-     * Bezorgde pakketten voor ontvanger Sanne, om retourneren te testen:
-     * één binnen de retourtermijn, één precies op de grens (30 dagen) en
-     * één net erbuiten (31 dagen), waarbij de knop "Retour" ontbreekt.
+     * Retour testen met Sanne: bezorgd binnen de termijn, op precies 30 dagen
+     * en op 31 dagen (dan is er geen retourknop).
      */
     private function seedSanne(?User $sender, ?User $bookshop, ?User $warehouse, ?User $courier): void
     {

@@ -21,9 +21,8 @@ class UserFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * Tweestapsverificatie is verplicht in de applicatie, dus een
-     * standaardgebruiker heeft die al ingesteld. Gebruik withoutTwoFactor()
-     * om een gebruiker te maken die dat nog moet doen.
+     * 2FA staat standaard aan (is verplicht). Gebruik withoutTwoFactor()
+     * voor een gebruiker zonder 2FA.
      *
      * @return array<string, mixed>
      */

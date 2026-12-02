@@ -9,9 +9,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Overzicht voor de coördinator: hoeveel magazijnmedewerkers en koeriers
- * werken er bij elk distributiecentrum? Alleen bekijken; aanpassen doet de
- * beheerder bij Gebruikers.
+ * Coördinator: aantal magazijnmedewerkers en koeriers per distributiecentrum.
+ * Alleen bekijken, aanpassen doet de beheerder bij Gebruikers.
  */
 class DistributionCenterStaffController extends Controller
 {
@@ -32,7 +31,7 @@ class DistributionCenterStaffController extends Controller
                     'id' => $center->id,
                     'name' => $center->name,
                     'city' => $center->city,
-                    'province' => $center->province->name,
+                    'province' => $center->provinceNames(),
                     'warehouse' => $people(role::WAREHOUSE),
                     'couriers' => $people(role::COURIER),
                     'coordinators' => $people(role::COORDINATOR),

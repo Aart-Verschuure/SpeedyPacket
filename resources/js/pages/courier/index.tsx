@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { lazy, Suspense } from 'react';
 import {
     Ban,
     CarFront,
@@ -11,6 +12,8 @@ import {
     TriangleAlert,
     Warehouse,
 } from 'lucide-react';
+import type { Incident } from '@/lib/traffic';
+import { incidentColors } from '@/lib/traffic';
 import { Button } from '@/components/ui/button';
 import type { TimeSlot } from '@/lib/packages';
 import { timeSlotLabels } from '@/lib/packages';
@@ -27,21 +30,15 @@ type Stop = {
     province: string;
 };
 
-type Incident = {
-    type: 'File' | 'Ongeval' | 'Obstakel' | 'Afsluiting' | 'Wegwerkzaamheden';
-    description: string;
-    delay_minutes: number | null;
-    length_km: number | null;
-    until: string | null;
-    lat: number;
-    lon: number;
-};
+// Leaflet pas laden als de pagina in de browser staat, en alleen hier.
+const TrafficMap = lazy(() => import('@/components/traffic-map'));
 
 type Props = {
     toDeliver: Stop[];
     toCollectionPoint: Stop[];
     traffic: {
         province: string;
+        bounds: [number, number, number, number] | null;
         available: boolean;
         total: number;
         items: Incident[];
@@ -58,6 +55,17 @@ const incidentIcons = {
 
 function mapUrl(item: Incident): string {
     return `https://www.openstreetmap.org/?mlat=${item.lat}&mlon=${item.lon}#map=15/${item.lat}/${item.lon}`;
+}
+
+// Vertraging, lengte en tot wanneer, bijv. "+12 min · 3.5 km · tot 4 dec. 18:00".
+function incidentDetails(item: Incident): string {
+    return [
+        item.delay_minutes !== null && `+${item.delay_minutes} min`,
+        item.length_km !== null && `${item.length_km} km`,
+        item.until && `tot ${formatUntil(item.until)}`,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 }
 
 function formatUntil(until: string): string {
@@ -131,6 +139,48 @@ export default function CourierIndex({
                             Geen rayon bekend.
                         </p>
                     )}
+                    {traffic.some((area) => area.available) && (
+                        <div className="mb-3 grid gap-2">
+                            <Suspense
+                                fallback={
+                                    <div className="h-72 animate-pulse rounded-xl bg-muted sm:h-96" />
+                                }
+                            >
+                                <TrafficMap
+                                    incidents={traffic.flatMap(
+                                        (area) => area.items,
+                                    )}
+                                    areas={traffic.flatMap((area) =>
+                                        area.bounds ? [area.bounds] : [],
+                                    )}
+                                    details={incidentDetails}
+                                />
+                            </Suspense>
+                            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                                {(
+                                    [
+                                        ['File / ongeval', incidentColors.File],
+                                        ['Obstakel', incidentColors.Obstakel],
+                                        [
+                                            'Afsluiting / werkzaamheden',
+                                            incidentColors.Afsluiting,
+                                        ],
+                                    ] as const
+                                ).map(([label, color]) => (
+                                    <li
+                                        key={label}
+                                        className="flex items-center gap-1.5"
+                                    >
+                                        <span
+                                            className="size-3 rounded-full"
+                                            style={{ backgroundColor: color }}
+                                        />
+                                        {label}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     <div className="grid gap-3">
                         {traffic.map((area) => (
                             <div
@@ -171,18 +221,9 @@ export default function CourierIndex({
                                                                 `: ${item.description}`}
                                                         </p>
                                                         <p className="text-muted-foreground">
-                                                            {[
-                                                                item.delay_minutes !==
-                                                                    null &&
-                                                                    `+${item.delay_minutes} min`,
-                                                                item.length_km !==
-                                                                    null &&
-                                                                    `${item.length_km} km`,
-                                                                item.until &&
-                                                                    `tot ${formatUntil(item.until)}`,
-                                                            ]
-                                                                .filter(Boolean)
-                                                                .join(' · ')}
+                                                            {incidentDetails(
+                                                                item,
+                                                            )}
                                                         </p>
                                                         <a
                                                             href={mapUrl(item)}

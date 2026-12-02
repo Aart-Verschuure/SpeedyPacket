@@ -13,12 +13,8 @@ use Inertia\Response;
 class TrackingController extends Controller
 {
     /**
-     * Toon de track & trace pagina en zoek een pakket op.
-     *
-     * Om een pakket te zien is extra verificatie nodig: naast de trackingcode
-     * ook de postcode en het huisnummer van het bezorgadres. Zo kan niet
-     * iedereen die toevallig een trackingcode raadt of vindt, zien waar het
-     * pakket naartoe gaat.
+     * Track & trace. Naast de trackingcode zijn ook postcode en huisnummer
+     * nodig, anders kan iedereen met een gevonden code het adres zien.
      */
     public function __invoke(Request $request): Response
     {
@@ -70,9 +66,9 @@ class TrackingController extends Controller
     }
 
     /**
-     * Zoekt het pakket bij de trackingcode en controleert postcode en huisnummer.
-     * Klopt een ervan niet, dan geven we bewust hetzelfde resultaat
-     * (niets gevonden), zodat niet te achterhalen is wat er fout is.
+     * Zoekt het pakket en controleert postcode en huisnummer. Bij elke fout
+     * is het resultaat hetzelfde (niets gevonden), zodat je niet kunt raden
+     * wat er niet klopte.
      */
     private function find(string $code, string $postcode, string $houseNumber): ?package
     {

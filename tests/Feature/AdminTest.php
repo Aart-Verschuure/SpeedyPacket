@@ -88,7 +88,7 @@ class AdminTest extends TestCase
 
         $this->assertGreaterThanOrEqual(10, package::query()->count());
 
-        // Elk distributiecentrum heeft minimaal één magazijnmedewerker en één koerier.
+        // Elk distributiecentrum heeft minimaal één magazijnmedewerker.
         foreach (distribution_center::all() as $center) {
             foreach (distribution_center::REQUIRED_STAFF as $roleName) {
                 $this->assertGreaterThan(0, $center->staffCount($roleName), "{$center->name} heeft geen {$roleName}");
@@ -101,40 +101,49 @@ class AdminTest extends TestCase
         $this->assertSame($count, User::query()->count());
     }
 
-    public function test_the_last_warehouse_employee_or_courier_of_a_center_cannot_be_moved(): void
+    public function test_the_last_warehouse_employee_of_a_center_cannot_be_moved(): void
     {
         $center = distribution_center::query()->where('name', 'DC Middelburg')->firstOrFail();
         $other = distribution_center::query()->where('name', 'DC Utrecht')->firstOrFail();
-        $courier = User::factory()->courier()->create(['distribution_center_id' => $center->id]);
+        User::query()->where('distribution_center_id', $center->id)->whereHas('role', fn ($q) => $q->where('name', role::WAREHOUSE))->delete();
+        $employee = User::factory()->warehouse()->create(['distribution_center_id' => $center->id]);
 
         // Andere rol of ander centrum: niet toegestaan, hij is de enige.
-        foreach ([['role' => role::WAREHOUSE, 'distribution_center_id' => $center->id], ['role' => role::COURIER, 'distribution_center_id' => $other->id]] as $data) {
+        foreach ([['role' => role::COURIER, 'distribution_center_id' => $center->id], ['role' => role::WAREHOUSE, 'distribution_center_id' => $other->id]] as $data) {
             $this->actingAs($this->admin)
-                ->put(route('admin.users.update', $courier), $data)
+                ->put(route('admin.users.update', $employee), $data)
                 ->assertSessionHasErrors('distribution_center_id');
         }
 
-        $this->assertSame($center->id, $courier->refresh()->distribution_center_id);
+        $this->assertSame($center->id, $employee->refresh()->distribution_center_id);
 
-        // Met een tweede koerier in Middelburg mag het wel.
-        User::factory()->courier()->create(['distribution_center_id' => $center->id]);
+        // Met een tweede magazijnmedewerker in Middelburg mag het wel.
+        User::factory()->warehouse()->create(['distribution_center_id' => $center->id]);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.users.update', $employee), ['role' => role::WAREHOUSE, 'distribution_center_id' => $other->id])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($other->id, $employee->refresh()->distribution_center_id);
+    }
+
+    public function test_a_courier_can_always_be_moved_or_deleted(): void
+    {
+        // Elk centrum kan elke koerier kiezen, dus de enige koerier van een centrum mag gewoon weg.
+        $center = distribution_center::query()->where('name', 'DC Middelburg')->firstOrFail();
+        $other = distribution_center::query()->where('name', 'DC Utrecht')->firstOrFail();
+        $courier = User::factory()->courier()->create(['distribution_center_id' => $center->id]);
 
         $this->actingAs($this->admin)
             ->put(route('admin.users.update', $courier), ['role' => role::COURIER, 'distribution_center_id' => $other->id])
             ->assertSessionHasNoErrors();
 
         $this->assertSame($other->id, $courier->refresh()->distribution_center_id);
-    }
-
-    public function test_the_last_courier_of_a_center_cannot_delete_his_account(): void
-    {
-        $center = distribution_center::query()->where('name', 'DC Middelburg')->firstOrFail();
-        $courier = User::factory()->courier()->create(['distribution_center_id' => $center->id]);
 
         $this->actingAs($courier)
             ->delete(route('profile.destroy'), ['password' => 'password'])
-            ->assertSessionHasErrors('password');
+            ->assertSessionHasNoErrors();
 
-        $this->assertModelExists($courier);
+        $this->assertModelMissing($courier);
     }
 }

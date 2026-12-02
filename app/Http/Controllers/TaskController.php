@@ -108,7 +108,7 @@ class TaskController extends Controller
      */
     private function employees()
     {
-        return User::query()->whereHas('role', fn ($q) => $q->where('name', role::WAREHOUSE))->orderBy('name');
+        return User::query()->active()->whereHas('role', fn ($q) => $q->where('name', role::WAREHOUSE))->orderBy('name');
     }
 
     /**

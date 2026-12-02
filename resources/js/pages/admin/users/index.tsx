@@ -14,6 +14,7 @@ type UserRow = {
     role: string;
     distribution_center: string | null;
     two_factor: boolean;
+    active: boolean;
 };
 
 type Props = {
@@ -94,6 +95,11 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                                     <td className="p-3">
                                         <p className="font-medium">
                                             {user.name}
+                                            {!user.active && (
+                                                <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/40 dark:text-red-200">
+                                                    Gedeactiveerd
+                                                </span>
+                                            )}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
                                             {user.username}

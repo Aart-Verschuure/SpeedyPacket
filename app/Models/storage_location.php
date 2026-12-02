@@ -35,11 +35,9 @@ class storage_location extends Model
     protected $fillable = ['distribution_center_id', 'province_id', 'side', 'rack', 'shelf', 'capacity'];
 
     /**
-     * Zoekt automatisch een plek voor het pakket: het rek van de provincie
-     * van de ontvanger, op de eerste plank waar nog ruimte is.
-     *
-     * De provincies zijn verdeeld over links (oneven) en rechts (even):
-     * provincie 1 → links rek 1, provincie 2 → rechts rek 1, provincie 3 → links rek 2, enz.
+     * Eerste vrije plank in het rek van de provincie van de ontvanger.
+     * Oneven provincies links, even rechts: 1 → links rek 1, 2 → rechts rek 1,
+     * 3 → links rek 2, enz.
      */
     public static function assign(package $package, distribution_center $center): self
     {

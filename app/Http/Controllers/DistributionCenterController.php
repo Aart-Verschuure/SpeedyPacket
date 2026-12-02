@@ -14,7 +14,6 @@ use App\Models\task;
 use App\Models\trip;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +24,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * De centrale applicatie van het distributiecentrum. Zoveel mogelijk gaat
- * automatisch: bij het scannen krijgt een pakket zelf de juiste status en
- * opslaglocatie. Wat de medewerker zelf doet, is één knop per stap.
+ * Applicatie van het distributiecentrum. Bij het scannen krijgt een pakket
+ * automatisch de juiste status en opslaglocatie; de rest is één knop per stap.
  */
 class DistributionCenterController extends Controller
 {
@@ -69,9 +67,8 @@ class DistributionCenterController extends Controller
     }
 
     /**
-     * De pagina van één distributiecentrum met de pakketten die erbij horen.
-     * De coördinator kan met een keuzelijst naar een ander centrum wisselen;
-     * een magazijnmedewerker ziet alleen zijn eigen centrum.
+     * Eén distributiecentrum met zijn pakketten. De coördinator kan wisselen
+     * van centrum, een magazijnmedewerker ziet alleen zijn eigen centrum.
      */
     public function center(Request $request, distribution_center $center): Response
     {
@@ -129,7 +126,7 @@ class DistributionCenterController extends Controller
                 'id' => $center->id,
                 'name' => $center->name,
                 'address' => "{$center->street} {$center->house_number}, {$center->postal_code} {$center->city}",
-                'province' => $center->province->name,
+                'province' => $center->provinceNames(),
             ],
             // Alleen de coördinator krijgt de lijst om te wisselen.
             'centers' => $user->seesAllDistributionCenters()
@@ -156,9 +153,8 @@ class DistributionCenterController extends Controller
     }
 
     /**
-     * Verwerkt een scan. Bij binnenkomst in het distributiecentrum of bij het
-     * lokale verzamelpunt wordt de status automatisch bijgewerkt en krijgt
-     * het pakket een opslaglocatie in het rek van de juiste provincie.
+     * Verwerkt een scan: bij binnenkomst (DC of verzamelpunt) gaat de status
+     * vanzelf door en krijgt het pakket een plek in het rek van zijn provincie.
      */
     public function scan(Request $request): RedirectResponse
     {
@@ -266,7 +262,11 @@ class DistributionCenterController extends Controller
             ],
             'nextStep' => isset(self::MANUAL_STEPS[$step]) ? status::PHASES[self::MANUAL_STEPS[$step]] : null,
             'checkoutStep' => $canCheckout ? status::PHASES[self::CHECKOUT_STEPS[$step]] : null,
-            'couriers' => $canCheckout ? $this->couriersFor($user, $package)->get(['id', 'name']) : [],
+            'couriers' => $canCheckout ? $this->couriers()->with('distributionCenter')->get()->map(fn (User $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'center' => $c->distributionCenter?->name,
+            ]) : [],
             'deviationTypes' => deviation::TYPES,
         ]);
     }
@@ -314,11 +314,10 @@ class DistributionCenterController extends Controller
         }
 
         $validated = $request->validate([
-            // Alleen een koerier van het eigen distributiecentrum.
-            'courier_id' => ['required', 'integer', Rule::in($this->couriersFor($request->user(), $package)->pluck('id')->all())],
+            'courier_id' => ['required', 'integer', Rule::in($this->couriers()->pluck('id')->all())],
         ], [
             'courier_id.required' => 'Kies een koerier.',
-            'courier_id.in' => 'Kies een koerier van dit distributiecentrum.',
+            'courier_id.in' => 'Kies een koerier uit de lijst.',
         ]);
 
         $courier = User::query()->whereKey($validated['courier_id'])->firstOrFail();
@@ -368,26 +367,22 @@ class DistributionCenterController extends Controller
     }
 
     /**
-     * Pakket binnen: status doorzetten tot sorteren en een plek in het rek geven.
-     */
-    /**
-     * De koeriers aan wie een pakket meegegeven kan worden: die van het
-     * centrum van de magazijnmedewerker. Voor de coördinator die van het
-     * centrum waar het pakket nu ligt.
+     * Alle actieve koeriers. Elk centrum kan een pakket aan elke koerier
+     * meegeven, ook aan een koerier die bij een ander centrum hoort.
      *
-     * @return HasMany<User, distribution_center>|Builder<User>
+     * @return Builder<User>
      */
-    private function couriersFor(User $user, package $package): HasMany|Builder
+    private function couriers(): Builder
     {
-        $center = $user->seesAllDistributionCenters()
-            ? distribution_center::forPackage($package)
-            : $user->distributionCenter;
-
-        return $center !== null
-            ? $center->couriers()->orderBy('name')
-            : User::query()->whereRaw('1 = 0');
+        return User::query()
+            ->active()
+            ->whereHas('role', fn (Builder $q) => $q->where('name', role::COURIER))
+            ->orderBy('name');
     }
 
+    /**
+     * Pakket binnen: status doorzetten tot sorteren en een plek in het rek geven.
+     */
     private function receive(package $package, User $user, int $toStep): string
     {
         $location = DB::transaction(function () use ($package, $user, $toStep) {

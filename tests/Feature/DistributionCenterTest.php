@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\distribution_center;
+use App\Models\package;
 use App\Models\status;
 use App\Models\storage_location;
 use App\Models\task;
@@ -150,21 +151,32 @@ class DistributionCenterTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_a_package_can_only_be_given_to_a_courier_of_the_own_distribution_center(): void
+    public function test_a_package_can_be_given_to_a_courier_of_any_distribution_center(): void
     {
         $other = User::factory()->courier()->create(['distribution_center_id' => $this->center('Zeeland')->id]);
         $own = User::factory()->courier()->create(['distribution_center_id' => $this->warehouse->distribution_center_id]);
         $package = $this->makePackage($this->sender, null, status::READY_AT_DISTRIBUTION_CENTER);
 
-        // In de keuzelijst staat alleen de eigen koerier.
+        // In de keuzelijst staan alle koeriers, met hun centrum erbij.
         $this->actingAs($this->warehouse)
             ->get(route('dc.packages.show', $package))
             ->assertInertia(fn (Assert $page) => $page
-                ->has('couriers', 1)
-                ->where('couriers.0.id', $own->id));
+                ->has('couriers', 2)
+                ->where('couriers', fn ($couriers) => collect($couriers)->pluck('id')->sort()->values()->all() === collect([$own->id, $other->id])->sort()->values()->all()
+                    && collect($couriers)->firstWhere('id', $other->id)['center'] === 'DC Middelburg'));
 
         $this->actingAs($this->warehouse)
             ->post(route('dc.packages.checkout', $package), ['courier_id' => $other->id])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($other->id, $package->refresh()->trip->courier_id);
+
+        // Iemand die geen koerier is, kan niet gekozen worden.
+        $notACourier = User::factory()->receiver()->create();
+        $next = $this->makePackage($this->sender, null, status::READY_AT_DISTRIBUTION_CENTER);
+
+        $this->actingAs($this->warehouse)
+            ->post(route('dc.packages.checkout', $next), ['courier_id' => $notACourier->id])
             ->assertSessionHasErrors('courier_id');
     }
 
@@ -373,5 +385,29 @@ class DistributionCenterTest extends TestCase
             ->assertRedirect();
 
         $this->assertDatabaseHas('deviations', ['package_id' => $package->id, 'type' => 'broken', 'reported_by' => $this->warehouse->id]);
+    }
+
+    public function test_each_center_serves_two_provinces(): void
+    {
+        $this->assertSame(6, distribution_center::query()->count());
+
+        foreach (distribution_center::all() as $center) {
+            $this->assertCount(2, $center->provinces, "{$center->name} bedient niet 2 provincies");
+        }
+
+        // Een pakket voor Gouda (Zuid-Holland) hoort bij DC Middelburg, niet bij DC Utrecht.
+        $middelburg = $this->center('Zeeland');
+        $utrecht = distribution_center::query()->where('name', 'DC Utrecht')->firstOrFail();
+        $package = $this->makePackage($this->sender, null, status::REGISTERED, [
+            'delivery_city' => 'Gouda',
+            'delivery_postal_code' => '2801 AB',
+        ]);
+
+        $this->assertSame('Zeeland en Zuid-Holland', $middelburg->provinceNames());
+        $this->assertTrue($middelburg->hasPackage($package));
+        $this->assertFalse($utrecht->hasPackage($package));
+        $this->assertSame($middelburg->id, distribution_center::forPackage($package)?->id);
+        $this->assertTrue(package::query()->inDistributionCenter($middelburg)->whereKey($package->id)->exists());
+        $this->assertFalse(package::query()->inDistributionCenter($utrecht)->whereKey($package->id)->exists());
     }
 }

@@ -13,9 +13,8 @@ type Props = {
     action: string;
 };
 
-// Chrome op Android heeft een ingebouwde QR-lezer (BarcodeDetector). Andere
-// browsers (Chrome op Windows, Safari op iPhone, Firefox) niet: daar lezen we
-// de QR-code zelf uit het camerabeeld met de bibliotheek jsQR.
+// Alleen Chrome op Android heeft BarcodeDetector ingebouwd, in andere
+// browsers gebruiken we jsQR.
 type Detector = {
     detect: (source: HTMLVideoElement) => Promise<{ rawValue: string }[]>;
 };
@@ -89,13 +88,8 @@ function cameraErrorMessage(error: unknown): string {
 }
 
 /**
- * Scanpagina voor het distributiecentrum en de koerier.
- *
- * - Met de camera van de telefoon of laptop: de QR-code wordt automatisch
- *   gelezen zodra hij in beeld is.
- * - Een handscanner werkt als toetsenbord: hij typt de inhoud van de
- *   QR-code in het veld en drukt op Enter.
- * - Werkt geen van beide, dan typ je de trackingcode met de hand in.
+ * Scannen voor DC en koerier: met de camera, met een handscanner (typt de code
+ * in het veld + Enter), of de code zelf intypen.
  */
 export default function Scan({ title, description, action }: Props) {
     const form = useForm({ code: '' });

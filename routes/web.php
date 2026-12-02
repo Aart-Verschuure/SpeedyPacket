@@ -96,6 +96,9 @@ Route::middleware(['auth', 'verified', 'two-factor'])->group(function () {
         Route::get('gebruikers', [UserController::class, 'index'])->name('users.index');
         Route::get('gebruikers/{user}/bewerken', [UserController::class, 'edit'])->name('users.edit');
         Route::put('gebruikers/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::post('gebruikers/{user}/deactiveren', [UserController::class, 'deactivate'])->name('users.deactivate');
+        Route::post('gebruikers/{user}/activeren', [UserController::class, 'activate'])->name('users.activate');
+        Route::post('gebruikers/{user}/2fa-resetten', [UserController::class, 'resetTwoFactor'])->name('users.reset-two-factor');
     });
 });
 

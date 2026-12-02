@@ -1,6 +1,6 @@
-import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import { Form, Head, resetLayoutProps, setLayoutProps } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,10 +37,17 @@ export default function TwoFactorChallenge() {
         };
     }, [showRecoveryInput]);
 
-    setLayoutProps({
-        title: authConfigContent.title,
-        description: authConfigContent.description,
-    });
+    // In een effect (niet tijdens het renderen) en opruimen bij het verlaten:
+    // anders blijft "Verificatiecode" na het inloggen als titel op het
+    // dashboard staan.
+    useEffect(() => {
+        setLayoutProps({
+            title: authConfigContent.title,
+            description: authConfigContent.description,
+        });
+    }, [authConfigContent]);
+
+    useEffect(() => () => resetLayoutProps(), []);
 
     const toggleRecoveryMode = (clearErrors: () => void): void => {
         setShowRecoveryInput(!showRecoveryInput);

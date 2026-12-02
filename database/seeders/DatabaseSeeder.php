@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
         // Testdata: een account per rol (wachtwoord: password) en pakketten in alle fases.
         $this->call([
             DemoUserSeeder::class,
-            // Elk distributiecentrum minimaal één magazijnmedewerker en één koerier.
+            // Elk distributiecentrum een magazijnmedewerker, plus een paar koeriers.
             DistributionCenterStaffSeeder::class,
             DemoPackageSeeder::class,
         ]);

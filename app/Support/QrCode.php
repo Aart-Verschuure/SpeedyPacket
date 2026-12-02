@@ -17,8 +17,11 @@ class QrCode
     {
         $writer = new Writer(new ImageRenderer(new RendererStyle($size, 1), new SvgImageBackEnd));
 
+        // UTF-8, anders crasht het op namen met bijvoorbeeld "Ł" of "ő" (de standaard is ISO-8859-1).
+        $svg = $writer->writeString($text, 'UTF-8');
+
         // De XML-declaratie weghalen, zodat de SVG direct in HTML kan.
-        return trim((string) preg_replace('/^<\?xml.*?\?>/', '', $writer->writeString($text)));
+        return trim((string) preg_replace('/^<\?xml.*?\?>/', '', $svg));
     }
 
     /**

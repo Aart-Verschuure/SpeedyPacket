@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Ophaalpunten komen voortaan uit OpenStreetMap. Daarvoor bewaren we het
-     * OSM-nummer en de coördinaten. De verzonnen punten van de oude seeder
-     * (zonder OSM-nummer) worden verwijderd.
+     * Ophaalpunten komen nu uit OpenStreetMap: OSM-id en coördinaten erbij,
+     * de oude nep-punten (zonder OSM-id) eruit.
      */
     public function up(): void
     {

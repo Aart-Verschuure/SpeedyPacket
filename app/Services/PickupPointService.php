@@ -11,19 +11,13 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Echte ophaalpunten (servicepunten, postkantoren en pakketautomaten) uit
- * OpenStreetMap, gezocht op postcode.
+ * Ophaalpunten (servicepunten, postkantoren, pakketautomaten) uit OpenStreetMap.
  *
- * - Importeren: `php artisan ophaalpunten:importeren` haalt per provincie
- *   alle punten op via de Overpass API en slaat ze op met coördinaten.
- *   Dit draait ook elke week vanzelf (zie routes/console.php).
- * - Zoeken: de postcode wordt omgezet naar coördinaten met de Locatieserver
- *   van PDOK (open data van de overheid). Daarna nemen we de dichtstbijzijnde
- *   punten uit de database. Dat is snel en werkt ook als Overpass druk is.
- * - Staat er in de buurt nog niets in de database, dan zoeken we die ene
- *   plek alsnog live op bij Overpass.
+ * - Importeren: `php artisan ophaalpunten:importeren` (draait ook wekelijks).
+ * - Zoeken: postcode → coördinaten via PDOK, dan de dichtstbijzijnde punten
+ *   uit de database. Niets in de buurt? Dan live zoeken bij Overpass.
  *
- * Instellingen in .env (optioneel, dit zijn de standaardwaarden):
+ * Optioneel in .env (standaardwaarden):
  *   PDOK_LOCATIESERVER_URL=https://api.pdok.nl/bzk/locatieserver/search/v3_1/free
  *   PDOK_REVERSE_URL=https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse
  *   OVERPASS_API_URLS=https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter
@@ -219,9 +213,7 @@ class PickupPointService
 
             $osmId = $element['type'].'/'.$element['id'];
 
-            // Zonder volledig adres kan een klant het punt niet vinden. Staat
-            // het niet in OpenStreetMap, dan zoeken we het adres op bij PDOK
-            // (maar niet opnieuw als we het al eens gevonden hebben).
+            // Adres uit OSM, anders wat we al hadden, anders opzoeken bij PDOK.
             $address = $this->addressFromTags($tags)
                 ?? pickup_point::query()->where('osm_id', $osmId)->first(['street', 'house_number', 'postal_code', 'city'])?->only(['street', 'house_number', 'postal_code', 'city'])
                 ?? $this->addressAt((float) $lat, (float) $lon);

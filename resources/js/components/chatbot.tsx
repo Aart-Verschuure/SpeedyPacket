@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { MessageCircle, Send, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { contact } from '@/lib/contact';
 import { dashboard, login, register, volgen } from '@/routes';
 import packages from '@/routes/packages';
 import { edit as appearanceEdit } from '@/routes/appearance';
@@ -135,7 +136,7 @@ const topics: Topic[] = [
     {
         keywords: ['inloggen', 'login', 'log in', 'inlog'],
         answer: {
-            text: 'Je logt in met je e-mailadres en wachtwoord. Klik rechtsboven op “Inloggen”.',
+            text: 'Je logt in met je e-mailadres en wachtwoord. Kies rechtsboven “Inloggen”.',
             link: { label: 'Naar inloggen', href: login().url },
         },
     },
@@ -148,7 +149,7 @@ const topics: Topic[] = [
             'aanmelden account',
         ],
         answer: {
-            text: 'Een account maak je aan met je naam, e-mailadres en een wachtwoord. Daarna krijg je een mail om je e-mailadres te bevestigen.',
+            text: 'Om een account aan te maken kies je rechtsboven “Account aanmaken”. Een account maak je aan met je naam, e-mailadres en een wachtwoord. Daarna krijg je een mail om je e-mailadres te bevestigen.',
             link: { label: 'Account aanmaken', href: register().url },
         },
     },
@@ -265,6 +266,7 @@ const topics: Topic[] = [
         keywords: [
             'contact',
             'bellen',
+            'telefoon',
             'mail',
             'klantenservice',
             'medewerker',
@@ -272,7 +274,7 @@ const topics: Topic[] = [
             'openingstijden',
         ],
         answer: {
-            text: 'Onze klantenservice is bereikbaar van maandag t/m zaterdag van 08:00 tot 20:00. Je kunt ons mailen via service@speedypacket.nl.',
+            text: `Onze klantenservice is bereikbaar ${contact.hours}. Je kunt ons mailen via ${contact.email} of bellen naar ${contact.phone}.`,
             link: { label: 'Naar klantenservice', href: '/#service' },
         },
     },
@@ -304,9 +306,8 @@ function normalize(text: string): string {
         .replace(/[̀-ͯ]/g, '');
 }
 
-// Een zoekwoord past als alle woorden ervan in de vraag voorkomen,
-// in willekeurige volgorde. Zo past "wachtwoord wijzig" ook bij
-// "hoe wijzig ik mijn wachtwoord?".
+// Past als alle woorden in de vraag staan, volgorde maakt niet uit.
+// "wachtwoord wijzig" past dus ook bij "hoe wijzig ik mijn wachtwoord?".
 function matches(question: string, keyword: string): boolean {
     return normalize(keyword)
         .split(' ')
@@ -347,7 +348,7 @@ function findAnswer(question: string): Answer {
     }
 
     return {
-        text: 'Sorry, dat begrijp ik niet helemaal. Je kunt me bijvoorbeeld vragen stellen over pakket volgen, bezorging, retouren of tarieven. Of neem contact op met onze klantenservice via service@speedypacket.nl.',
+        text: `Sorry, dat begrijp ik niet helemaal. Je kunt me bijvoorbeeld vragen stellen over pakket volgen, bezorging, retouren of tarieven. Of neem contact op met onze klantenservice via ${contact.email}.`,
     };
 }
 

@@ -19,9 +19,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * De webapp van de koerier (werkt op zijn telefoon). De koerier ziet zijn
- * pakketten en adressen en het verkeer in zijn rayon. Hij mag geen
- * gegevens bewerken: alleen afleveren en een afwijking melden.
+ * Webapp voor de koerier (telefoon): pakketten, adressen en verkeer in zijn
+ * rayon. Hij kan alleen afleveren en afwijkingen melden, niets bewerken.
  */
 class CourierController extends Controller
 {
@@ -50,9 +49,9 @@ class CourierController extends Controller
             'province' => $p->province->name,
         ];
 
-        // Het rayon van de koerier: eerst de provincie van zijn distributiecentrum,
+        // Het rayon van de koerier: eerst de provincies van zijn distributiecentrum,
         // daarna de provincies waar zijn pakketten nog heen moeten.
-        $provinces = collect([$user->distributionCenter?->province->name])
+        $provinces = collect($user->distributionCenter?->provinces->sortBy('name')->pluck('name'))
             ->merge($packages->map(fn (package $p) => $p->province->name))
             ->filter()
             ->unique()
@@ -61,7 +60,12 @@ class CourierController extends Controller
         return Inertia::render('courier/index', [
             'toDeliver' => $packages->filter(fn (package $p) => $p->step() === status::OUT_FOR_DELIVERY)->map($map)->values(),
             'toCollectionPoint' => $packages->filter(fn (package $p) => $p->step() === status::TO_COLLECTION_POINT)->map($map)->values(),
-            'traffic' => $provinces->map(fn (string $name) => ['province' => $name, ...$traffic->incidentsFor($name)])->values(),
+            'traffic' => $provinces->map(fn (string $name) => [
+                'province' => $name,
+                // [min lat, max lat, min lon, max lon], zodat de kaart op het rayon kan inzoomen.
+                'bounds' => TrafficService::PROVINCE_BOUNDS[$name] ?? null,
+                ...$traffic->incidentsFor($name),
+            ])->values(),
         ]);
     }
 

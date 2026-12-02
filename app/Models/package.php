@@ -106,9 +106,8 @@ class package extends Model
     }
 
     /**
-     * Haalt de trackingcode uit gescande tekst. Een QR-code bevat meer
-     * gegevens dan alleen de code; een handmatig ingetypte code kan
-     * spaties of kleine letters bevatten.
+     * Haalt de trackingcode uit een QR-scan of ingetypte tekst (met spaties
+     * of kleine letters).
      */
     public static function trackingCodeFrom(string $scanned): ?string
     {
@@ -128,10 +127,8 @@ class package extends Model
     }
 
     /**
-     * Zet het pakket door naar een volgende status. Een status kan alleen
-     * vooruit: terugzetten naar een eerdere status geeft een fout.
-     * Tussenliggende stappen worden ook vastgelegd, zodat de track & trace
-     * altijd de hele route laat zien.
+     * Zet de status vooruit (terug geeft een fout). Overgeslagen stappen
+     * worden ook gelogd, zodat track & trace de hele route laat zien.
      *
      * @throws DomainException
      */
@@ -178,9 +175,8 @@ class package extends Model
     }
 
     /**
-     * Mag de ontvanger het bezorgadres nog wijzigen? Dat kan zolang het
-     * pakket het distributiecentrum nog niet heeft verlaten, want daarna is
-     * het al naar de provincie van het oude adres onderweg.
+     * Adres wijzigen kan tot het pakket het DC verlaat, daarna is het al
+     * onderweg naar de oude provincie.
      */
     public function canChangeAddress(): bool
     {
@@ -290,10 +286,8 @@ class package extends Model
     }
 
     /**
-     * Alleen de pakketten van één distributiecentrum: die er in het rek
-     * liggen, die in de provincie van dat centrum bezorgd moeten worden, of
-     * die meegegeven zijn aan een koerier van dat centrum.
-     * Hetzelfde als distribution_center::hasPackage(), maar dan als query.
+     * Pakketten van één centrum, als query. Zelfde regel als
+     * distribution_center::hasPackage().
      *
      * @param  Builder<package>  $query
      */
@@ -301,7 +295,7 @@ class package extends Model
     protected function inDistributionCenter(Builder $query, distribution_center $center): void
     {
         $query->where(fn (Builder $q) => $q
-            ->where('province_id', $center->province_id)
+            ->whereHas('province', fn (Builder $p) => $p->where('distribution_center_id', $center->id))
             ->orWhereHas('storageLocation', fn (Builder $s) => $s->where('distribution_center_id', $center->id))
             ->orWhereHas('trip.courier', fn (Builder $c) => $c->where('distribution_center_id', $center->id)));
     }

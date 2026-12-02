@@ -12,19 +12,12 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Haalt de actuele verkeerssituatie (files, ongevallen, afsluitingen en
- * wegwerkzaamheden) op bij het NDW, het Nationaal Dataportaal Wegverkeer
- * van de overheid, zodat de koerier kan anticiperen op zijn route.
+ * Actuele files, ongevallen en wegwerkzaamheden van het NDW (open data, geen
+ * sleutel nodig). Elke minuut een nieuw DATEX II-bestand (XML).
  *
- * De gegevens zijn open data: er is geen sleutel nodig. Het NDW zet elke
- * minuut een nieuw bestand online in het Europese DATEX II-formaat (XML):
- * https://opendata.ndw.nu/actueel_beeld.xml.gz
+ * Optioneel in .env: TRAFFIC_API_URL=https://opendata.ndw.nu/actueel_beeld.xml.gz
  *
- * Instelling in .env (optioneel, dit is de standaardwaarde):
- *   TRAFFIC_API_URL=https://opendata.ndw.nu/actueel_beeld.xml.gz
- *
- * Is het NDW niet bereikbaar, dan krijgt de koerier de melding dat er geen
- * verkeersinformatie beschikbaar is; de rest van de pagina werkt gewoon.
+ * Werkt het NDW niet, dan ziet de koerier "geen verkeersinformatie".
  */
 class TrafficService
 {
