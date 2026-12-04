@@ -19,14 +19,21 @@ type Props = {
         total: number;
     };
     search: string;
+    filters: { datum: string; status: number | null };
+    statuses: { id: number; name: string }[];
     toRegister: number;
 };
 
 export default function PackagesIndex({
     packages: list,
     search,
+    filters,
+    statuses,
     toRegister,
 }: Props) {
+    const isFiltered =
+        search !== '' || filters.datum !== '' || filters.status !== null;
+
     return (
         <>
             <Head title="Mijn zendingen" />
@@ -65,9 +72,9 @@ export default function PackagesIndex({
                 <Form
                     action={packages.index()}
                     method="get"
-                    className="flex gap-2 sm:max-w-md"
+                    className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_11rem_14rem_auto_auto]"
                 >
-                    <div className="relative flex-1">
+                    <div className="relative">
                         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             name="zoek"
@@ -77,17 +84,42 @@ export default function PackagesIndex({
                             aria-label="Zoeken"
                         />
                     </div>
+                    <Input
+                        type="date"
+                        name="datum"
+                        defaultValue={filters.datum}
+                        aria-label="Bezorgdatum"
+                        title="Bezorgdatum"
+                    />
+                    <select
+                        name="status"
+                        defaultValue={filters.status ?? ''}
+                        className="h-9 rounded-md border bg-background px-3 text-sm"
+                        aria-label="Status"
+                    >
+                        <option value="">Alle statussen</option>
+                        {statuses.map((s) => (
+                            <option key={s.id} value={s.id}>
+                                {s.name}
+                            </option>
+                        ))}
+                    </select>
                     <Button type="submit" variant="outline">
-                        Zoeken
+                        Filteren
                     </Button>
+                    {isFiltered && (
+                        <Button asChild variant="ghost">
+                            <Link href={packages.index()}>Wissen</Link>
+                        </Button>
+                    )}
                 </Form>
 
                 {list.data.length === 0 ? (
                     <div className="rounded-xl border border-dashed p-10 text-center">
                         <Package className="mx-auto size-10 text-muted-foreground" />
                         <p className="mt-3 font-medium">
-                            {search
-                                ? `Geen zendingen gevonden voor "${search}"`
+                            {isFiltered
+                                ? 'Geen zendingen gevonden met deze filters'
                                 : 'Je hebt nog geen pakketten aangemeld'}
                         </p>
                     </div>

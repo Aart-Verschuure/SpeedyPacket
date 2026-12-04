@@ -9,19 +9,16 @@ use Illuminate\Database\Seeder;
 class DistributionCenterSeeder extends Seeder
 {
     /**
-     * Zes distributiecentra (verzonnen adressen). Elk centrum ligt in de eerste
-     * provincie en verwerkt ook de pakketten voor de tweede.
+     * Twee distributiecentra (verzonnen adressen). Elk centrum ligt in de eerste
+     * provincie van zijn lijst en verwerkt de pakketten voor alle provincies in
+     * die lijst: Utrecht het noorden en oosten, Middelburg het zuiden en westen.
      */
     public function run(): void
     {
         $centers = [
-            // plaats => [straat, huisnummer, postcode, [eigen provincie, tweede provincie]]
-            'Groningen' => ['Zernikepark', '10', '9747 AN', ['Groningen', 'Friesland']],
-            'Zwolle' => ['Hessenpoort', '20', '8028 PZ', ['Overijssel', 'Drenthe']],
-            'Arnhem' => ['Kleefse Waard', '16', '6812 AH', ['Gelderland', 'Flevoland']],
-            'Utrecht' => ['Lage Weide', '27', '3542 AB', ['Utrecht', 'Noord-Holland']],
-            'Middelburg' => ['Arnestein', '12', '4338 PA', ['Zeeland', 'Zuid-Holland']],
-            'Eindhoven' => ['Flight Forum', '40', '5657 DB', ['Noord-Brabant', 'Limburg']],
+            // plaats => [straat, huisnummer, postcode, [eigen provincie, overige provincies...]]
+            'Utrecht' => ['Lage Weide', '27', '3542 AB', ['Utrecht', 'Noord-Holland', 'Flevoland', 'Gelderland', 'Overijssel', 'Drenthe', 'Groningen', 'Friesland']],
+            'Middelburg' => ['Arnestein', '12', '4338 PA', ['Zeeland', 'Zuid-Holland', 'Noord-Brabant', 'Limburg']],
         ];
 
         foreach ($centers as $city => [$street, $number, $postcode, $provinceNames]) {

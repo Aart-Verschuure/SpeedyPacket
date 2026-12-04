@@ -16,6 +16,7 @@ use App\Models\status;
 use App\Models\status_log;
 use App\Models\User;
 use App\Support\QrCode;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * De pagina's van de verzender: pakketten aanmelden, verzendlabels printen
@@ -39,6 +41,11 @@ class PackageController extends Controller
         /** @var User $user */
         $user = $request->user();
         $search = trim($request->string('zoek')->toString());
+        $statusId = $request->integer('status') ?: null;
+
+        // Bezorgdatum uit de kalender (jjjj-mm-dd); een ongeldige datum wordt genegeerd.
+        $date = $request->string('datum')->toString();
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) && strtotime($date) !== false ? $date : '';
 
         $packages = $user->packages()
             ->with(['status', 'order'])
@@ -50,6 +57,8 @@ class PackageController extends Controller
                             ->orWhere('delivery_city', 'like', "%{$search}%"));
                 });
             })
+            ->when($date !== '', fn ($query) => $query->whereHas('order', fn ($order) => $order->whereDate('desired_delivery_date', $date)))
+            ->when($statusId, fn ($query) => $query->where('status_id', $statusId))
             ->latest()
             ->paginate(10)
             ->withQueryString()
@@ -58,6 +67,12 @@ class PackageController extends Controller
         return Inertia::render('packages/index', [
             'packages' => $packages,
             'search' => $search,
+            'filters' => ['datum' => $date, 'status' => $statusId],
+            // Alle statussen voor de keuzelijst, in de volgorde van de fases.
+            'statuses' => status::query()->get(['id', 'name', 'phase'])
+                ->sortBy(fn (status $s) => $s->step())
+                ->values()
+                ->map(fn (status $s) => ['id' => $s->id, 'name' => $s->name]),
             // Bestellingen van ontvangers die de verzender nog moet aanmelden.
             'toRegister' => $user->packages()->whereNull('weight_kg')->count(),
         ]);
@@ -353,6 +368,25 @@ class PackageController extends Controller
             'package' => $package,
             'qr' => QrCode::svg($package->qrPayload(), 200),
         ]);
+    }
+
+    /**
+     * De pakbon (PDF): stopt de verzender in het pakket. Er staat op wat erin
+     * zit, van wie het komt en hoe de ontvanger kan volgen en retourneren.
+     */
+    public function packingSlip(package $package): HttpResponse
+    {
+        Gate::authorize('printLabel', $package);
+
+        $package->load(['order', 'sender']);
+
+        return Pdf::loadView('labels.packing-slip', [
+            'package' => $package,
+            // Alleen de trackingcode: daarmee kan de ontvanger zijn pakket volgen.
+            'qr' => QrCode::dataUri($package->tracking_code, 160),
+            'timeSlot' => order::TIME_SLOT_LABELS[$package->order->time_slot] ?? $package->order->time_slot,
+            'days' => package::RETOUR_DAYS,
+        ])->download("pakbon-{$package->tracking_code}.pdf");
     }
 
     /**

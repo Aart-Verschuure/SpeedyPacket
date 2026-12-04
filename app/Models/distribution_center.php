@@ -58,13 +58,16 @@ class distribution_center extends Model
 
     /**
      * Hoort het pakket bij dit centrum? Dus: in het rek, bezorgadres in een
-     * provincie van dit centrum, of meegegeven aan een koerier van hier.
+     * provincie van dit centrum, meegegeven aan een koerier van hier, of
+     * hier verwerkt (bijvoorbeeld uitgeschreven aan een koerier van een
+     * ander centrum).
      */
     public function hasPackage(package $package): bool
     {
         return $package->province->distribution_center_id === $this->id
             || $package->storageLocation?->distribution_center_id === $this->id
-            || $package->trip?->courier?->distribution_center_id === $this->id;
+            || $package->trip?->courier?->distribution_center_id === $this->id
+            || $package->statusLogs()->whereHas('user', fn ($q) => $q->where('distribution_center_id', $this->id))->exists();
     }
 
     /**

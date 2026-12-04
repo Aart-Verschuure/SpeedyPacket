@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\distribution_center;
 use App\Models\package;
+use App\Models\province;
 use App\Models\status;
 use App\Models\storage_location;
 use App\Models\task;
@@ -135,6 +136,29 @@ class DistributionCenterTest extends TestCase
             ->assertRedirect(route('dc.packages.show', $package));
 
         // Het pakket ligt niet meer in het rek, maar hoort nog bij dit centrum.
+        $this->actingAs($this->warehouse)->get(route('dc.packages.show', $package))->assertOk();
+        $this->actingAs($this->warehouse)
+            ->get(route('dc.centers.show', ['center' => $this->warehouse->distribution_center_id, 'filter' => 'koerier']))
+            ->assertInertia(fn (Assert $page) => $page->where('packages.data.0.id', $package->id));
+    }
+
+    public function test_a_package_given_to_a_courier_of_another_center_stays_visible(): void
+    {
+        // Pakket voor Zeeland, meegegeven aan een koerier van DC Middelburg: na het
+        // uitschrijven hoort het via rek, provincie of koerier niet meer bij Utrecht.
+        $courier = User::factory()->courier()->create(['distribution_center_id' => $this->center('Zeeland')->id]);
+        $package = $this->makePackage($this->sender, null, status::TO_DISTRIBUTION_CENTER, [
+            'delivery_postal_code' => '4331 AJ',
+            'delivery_city' => 'Middelburg',
+        ]);
+
+        $this->actingAs($this->warehouse)->post(route('dc.scan.store'), ['code' => $package->tracking_code]);
+        $this->actingAs($this->warehouse)->post(route('dc.packages.advance', $package));
+
+        $this->actingAs($this->warehouse)
+            ->post(route('dc.packages.checkout', $package), ['courier_id' => $courier->id])
+            ->assertRedirect(route('dc.packages.show', $package));
+
         $this->actingAs($this->warehouse)->get(route('dc.packages.show', $package))->assertOk();
         $this->actingAs($this->warehouse)
             ->get(route('dc.centers.show', ['center' => $this->warehouse->distribution_center_id, 'filter' => 'koerier']))
@@ -387,13 +411,13 @@ class DistributionCenterTest extends TestCase
         $this->assertDatabaseHas('deviations', ['package_id' => $package->id, 'type' => 'broken', 'reported_by' => $this->warehouse->id]);
     }
 
-    public function test_each_center_serves_two_provinces(): void
+    public function test_two_centers_serve_all_provinces(): void
     {
-        $this->assertSame(6, distribution_center::query()->count());
+        $this->assertSame(['DC Middelburg', 'DC Utrecht'], distribution_center::query()->orderBy('name')->pluck('name')->all());
 
-        foreach (distribution_center::all() as $center) {
-            $this->assertCount(2, $center->provinces, "{$center->name} bedient niet 2 provincies");
-        }
+        // Elke provincie hoort bij een van de twee centra.
+        $this->assertSame(0, province::query()->whereNull('distribution_center_id')->count());
+        $this->assertCount(8, distribution_center::query()->where('name', 'DC Utrecht')->firstOrFail()->provinces);
 
         // Een pakket voor Gouda (Zuid-Holland) hoort bij DC Middelburg, niet bij DC Utrecht.
         $middelburg = $this->center('Zeeland');
@@ -403,7 +427,7 @@ class DistributionCenterTest extends TestCase
             'delivery_postal_code' => '2801 AB',
         ]);
 
-        $this->assertSame('Zeeland en Zuid-Holland', $middelburg->provinceNames());
+        $this->assertSame('Limburg, Noord-Brabant, Zeeland en Zuid-Holland', $middelburg->provinceNames());
         $this->assertTrue($middelburg->hasPackage($package));
         $this->assertFalse($utrecht->hasPackage($package));
         $this->assertSame($middelburg->id, distribution_center::forPackage($package)?->id);

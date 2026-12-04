@@ -297,7 +297,8 @@ class package extends Model
         $query->where(fn (Builder $q) => $q
             ->whereHas('province', fn (Builder $p) => $p->where('distribution_center_id', $center->id))
             ->orWhereHas('storageLocation', fn (Builder $s) => $s->where('distribution_center_id', $center->id))
-            ->orWhereHas('trip.courier', fn (Builder $c) => $c->where('distribution_center_id', $center->id)));
+            ->orWhereHas('trip.courier', fn (Builder $c) => $c->where('distribution_center_id', $center->id))
+            ->orWhereHas('statusLogs.user', fn (Builder $u) => $u->where('distribution_center_id', $center->id)));
     }
 
     /**

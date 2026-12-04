@@ -62,6 +62,23 @@ class CourierTest extends TestCase
                 ->where('toDeliver.0.id', $own->id));
     }
 
+    public function test_traffic_is_on_its_own_page_and_not_on_the_trip(): void
+    {
+        config(['services.traffic.url' => 'https://verkeer.test/actueel_beeld.xml.gz']);
+        Http::fake(['verkeer.test/*' => Http::response($this->ndwFile())]);
+
+        $this->actingAs($this->courier)
+            ->get(route('courier.index'))
+            ->assertInertia(fn (Assert $page) => $page->missing('traffic'));
+
+        $this->actingAs($this->courier)
+            ->get(route('courier.traffic'))
+            ->assertInertia(fn (Assert $page) => $page->component('courier/traffic')->has('traffic'));
+
+        // Alleen voor koeriers.
+        $this->actingAs(User::factory()->sender()->create())->get(route('courier.traffic'))->assertForbidden();
+    }
+
     public function test_the_courier_cannot_open_someone_elses_package(): void
     {
         $other = $this->packageOnTrip(User::factory()->courier()->create());
@@ -182,8 +199,9 @@ class CourierTest extends TestCase
         $this->packageOnTrip();
 
         $this->actingAs($this->courier)
-            ->get(route('courier.index'))
+            ->get(route('courier.traffic'))
             ->assertInertia(fn (Assert $page) => $page
+                ->component('courier/traffic')
                 ->where('traffic.0.province', 'Utrecht')
                 // De kaart zoomt in op het rayon.
                 ->where('traffic.0.bounds', [51.95, 52.31, 4.79, 5.64])
@@ -208,24 +226,26 @@ class CourierTest extends TestCase
         $middelburg = distribution_center::whereHas('province', fn ($q) => $q->where('name', 'Zeeland'))->firstOrFail();
         $this->courier->forceFill(['distribution_center_id' => $middelburg->id])->save();
 
-        // Zonder pakketten: alleen het eigen rayon. DC Middelburg bedient Zeeland en Zuid-Holland.
+        // Zonder pakketten: alleen het eigen rayon. DC Middelburg bedient het zuiden en westen.
         $this->actingAs($this->courier)
-            ->get(route('courier.index'))
+            ->get(route('courier.traffic'))
             ->assertInertia(fn (Assert $page) => $page
-                ->has('traffic', 2)
-                ->where('traffic.0.province', 'Zeeland')
-                ->where('traffic.1.province', 'Zuid-Holland'));
+                ->has('traffic', 4)
+                ->where('traffic.0.province', 'Limburg')
+                ->where('traffic.1.province', 'Noord-Brabant')
+                ->where('traffic.2.province', 'Zeeland')
+                ->where('traffic.3.province', 'Zuid-Holland'));
 
         // Met een pakket voor Utrecht: eerst het eigen rayon, daarna Utrecht.
         $this->packageOnTrip();
 
         $this->actingAs($this->courier)
-            ->get(route('courier.index'))
+            ->get(route('courier.traffic'))
             ->assertInertia(fn (Assert $page) => $page
-                ->has('traffic', 3)
-                ->where('traffic.0.province', 'Zeeland')
-                ->where('traffic.1.province', 'Zuid-Holland')
-                ->where('traffic.2.province', 'Utrecht'));
+                ->has('traffic', 5)
+                ->where('traffic.0.province', 'Limburg')
+                ->where('traffic.3.province', 'Zuid-Holland')
+                ->where('traffic.4.province', 'Utrecht'));
     }
 
     public function test_when_the_traffic_data_is_unavailable_the_page_still_works(): void
@@ -237,7 +257,7 @@ class CourierTest extends TestCase
             ->push($this->ndwFile());
 
         $this->assertFalse(app(TrafficService::class)->incidentsFor('Utrecht')['available']);
-        $this->actingAs($this->courier)->get(route('courier.index'))->assertOk();
+        $this->actingAs($this->courier)->get(route('courier.traffic'))->assertOk();
 
         // Een fout wordt niet bewaard: de volgende keer proberen we het opnieuw.
         $this->assertTrue(app(TrafficService::class)->incidentsFor('Utrecht')['available']);

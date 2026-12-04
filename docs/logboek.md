@@ -4,6 +4,58 @@ Wat er per dag aan de code is veranderd, nieuwste dag bovenaan. Per wijziging: w
 
 ---
 
+## 3 december 2026
+
+### 1. Bug: "This action is unauthorized" na uitschrijven aan een koerier
+
+- **Probleem:** een magazijnmedewerker scande een pakket, zette het klaar en schreef het uit aan een koerier. Daarna kreeg hij de melding "This action is unauthorized".
+- **Oorzaak:** het uitschrijven zelf lukte wel. Daarna stuurde de app de medewerker terug naar de pakketpagina, en die controleert of het pakket bij zijn centrum hoort. Dat was zo als het pakket in het rek lag, het bezorgadres in een provincie van het centrum lag of de koerier bij het centrum hoorde. Na het uitschrijven ligt het pakket niet meer in het rek. Ging het naar een andere provincie en hoorde de koerier bij een ander centrum, dan klopte geen van de drie regels meer en kreeg de medewerker een 403.
+- **Oplossing:** er is een vierde regel bijgekomen: een pakket hoort ook bij een centrum als een medewerker van dat centrum het heeft verwerkt (volgens de statusgeschiedenis). Die regel staat in `hasPackage()` en ook in de query `inDistributionCenter()`, zodat het pakket ook onder het filter "Bij koerier" blijft staan.
+- Nieuwe test voor precies dit geval: een pakket voor Zeeland, in Utrecht uitgeschreven aan een koerier van DC Middelburg.
+- Bestanden: `app/Models/distribution_center.php`, `app/Models/package.php`, `tests/Feature/DistributionCenterTest.php`.
+
+### 2. Verzender: zendingen filteren op bezorgdatum en status
+
+- **Wens van de klant:** in de tabel "Mijn zendingen" kon je alleen zoeken op trackingcode, naam en plaats. De klant wilde ook kunnen filteren op datum en op status.
+- **Bezorgdatum:** een datumveld met kalender (`datum`). Je ziet dan alleen de zendingen met die bezorgdatum. Een ongeldige datum in de URL wordt genegeerd.
+- **Status:** een keuzelijst met alle 15 statussen, in de volgorde van de fases (van "Besteld" tot "Bezorgd").
+- De filters werken samen met het zoekveld en blijven staan bij het bladeren door de pagina's. Er is een knop "Wissen" om alle filters weg te halen.
+- Nieuwe test: filteren op datum, op status, op beide samen en met een ongeldige datum.
+- Bestanden: `app/Http/Controllers/PackageController.php`, `resources/js/pages/packages/index.tsx`, `tests/Feature/PackageTest.php`.
+
+### 3. Retourlabel: datum van de retouraanmelding
+
+- **Wens:** op het retourlabel (het deel dat op de doos geplakt wordt) moet de datum van de retouraanmelding staan.
+- Onder de retourcode staat nu "Retour aangemeld op: …". Is er nog geen retour aangemeld, bijvoorbeeld bij de bon die de verzender in het pakket stopt, dan komt er een lege regel om de datum zelf in te vullen.
+- Gecontroleerd dat de retourbon nog op één A4-pagina past.
+- Nieuwe test: de datum staat op het label (en niet alleen bovenaan de bon), en zonder aanmelding staat er een lege regel.
+- Bestanden: `resources/views/labels/retour-slip.blade.php`, `tests/Feature/ReceiverTest.php`.
+
+### 4. Testdata: 2 distributiecentra, 2 koeriers, 2 magazijnmedewerkers en extra pakketten
+
+- **Wens:** minder centra en medewerkers in de testdata, en meer pakketten om mee te testen.
+- **Centra:** van 6 naar 2. DC Utrecht verwerkt het noorden en oosten (Utrecht, Noord-Holland, Flevoland, Gelderland, Overijssel, Drenthe, Groningen, Friesland), DC Middelburg het zuiden en westen (Zeeland, Zuid-Holland, Noord-Brabant, Limburg).
+- **Medewerkers:** koeriers Kees (`koerier`, Utrecht) en Gerrit (`gerrit`, Middelburg), magazijnmedewerkers Mehmet (`magazijn`, Utrecht) en Mila (`magazijn2`, Middelburg). De andere 4 koeriers en 4 magazijnmedewerkers zijn verwijderd.
+- **Pakketten:** 13 nieuwe voorbeeldpakketten, verdeeld over beide centra en over alle fases (besteld, onderweg naar het DC, in het rek, klaargezet, bij de koerier, bezorgd).
+- **Daarna nog 12 pakketten:** elke koerier een volle rit (2 pakketten naar de klant en 1 naar het verzamelpunt, nu 5 open pakketten per koerier) en elk centrum 3 extra pakketten in het rek. In de seeder krijgt een pakket op "naar verzamelpunt" nu ook een rit van de koerier; voorheen gebeurde dat alleen bij "onderweg naar de klant". Elke set voorbeeldpakketten heeft een eigen controle, zodat een nieuwe set ook in een bestaande database komt en opnieuw draaien niets dubbel aanmaakt.
+- **Lokale database:** eerst een back-up gemaakt. Ritten en statusgeschiedenis van de verwijderde koeriers en medewerkers zijn overgezet op de blijvers, want anders zouden ze door de database (cascade) mee verwijderd worden.
+- De seeders zijn aangepast, zodat een nieuwe database dezelfde opzet krijgt. De demo-gebruikers worden nu op gebruikersnaam of e-mail gezocht, zodat een bestaand account niet dubbel wordt aangemaakt.
+- Tests aangepast: twee centra die samen alle provincies bedienen, en het verkeer voor de koerier van Middelburg (nu 4 provincies).
+- Bestanden: `database/seeders/DistributionCenterSeeder.php`, `database/seeders/DistributionCenterStaffSeeder.php`, `database/seeders/DemoUserSeeder.php`, `database/seeders/DemoPackageSeeder.php`, `tests/Feature/DistributionCenterTest.php`, `tests/Feature/CourierTest.php`.
+
+### 5. Koerier: verkeersinformatie op een eigen pagina
+
+- **Wens:** de verkeersinformatie niet meer onder de rit, maar op een aparte pagina.
+- Nieuwe pagina **Verkeersinformatie** (`/koerier/verkeer`) met de kaart en de meldingen per provincie. In het menu van de koerier staat nu "Mijn rit", "Scannen" en "Verkeersinformatie".
+- "Mijn rit" toont alleen nog de pakketten (te bezorgen en naar het verzamelpunt). De verkeersgegevens worden daar ook niet meer opgehaald, dus de pagina laadt sneller.
+- In de controller halen beide pagina's de open pakketten van de koerier via dezelfde hulpfunctie op (`openPackages()`).
+- De verkeerstests gebruiken nu de nieuwe pagina. Een nieuwe test controleert dat het verkeer niet meer op "Mijn rit" staat en dat alleen koeriers de pagina kunnen openen.
+- Bestanden: `app/Http/Controllers/CourierController.php`, `routes/web.php`, `resources/js/pages/courier/traffic.tsx` (nieuw), `resources/js/pages/courier/index.tsx`, `resources/js/layouts/site-layout.tsx`, `tests/Feature/CourierTest.php`.
+
+**Stand:** `composer ci:check` gaat goed op opmaak, lint en typecheck; PHPStan liep daarin tegen de standaard geheugenlimiet van 128 MB aan en is los gedraaid met 1 GB (0 fouten). Alle 163 tests slagen.
+
+---
+
 ## 2 december 2026
 
 ### 1. Comments ingekort
@@ -74,4 +126,11 @@ Wat er per dag aan de code is veranderd, nieuwste dag bovenaan. Per wijziging: w
 - De homepagina heeft een "Mail ons"- en een "Bel ons"-knop; de chatbot noemt ook het telefoonnummer.
 - Bestanden: `resources/js/components/contact-strip.tsx` (nieuw), `resources/js/lib/contact.ts` (nieuw), `resources/js/layouts/site-layout.tsx`, `resources/js/pages/welcome.tsx`, `resources/js/components/chatbot.tsx`.
 
-**Stand aan het eind van de dag:** `composer ci:check` slaagt (opmaak, lint, Pint, PHPStan en 156 tests).
+### 9. Retourbon vernieuwd en pakbon toegevoegd
+
+- De retourbon (PDF) is opnieuw opgebouwd naar een voorbeeld van een echte retourbon: kop met retourcode, klant- en bestelgegevens, een blok met retourinstructies, een tabel waarin de klant de reden van retour invult (met een lijst van 8 redenen) en onderaan een retourlabel om af te knippen en op de doos te plakken.
+- Nieuw: de **pakbon** (PDF) die de verzender in het pakket stopt. Erop staan afzender, bezorgadres, bestelgegevens, de inhoud (omschrijving, gewicht, afmetingen), vakjes voor inpakken en controle, en informatie voor de ontvanger over volgen en retourneren. Knop "Pakbon voor in het pakket" op de zendingpagina van de verzender.
+- Het tijdvak staat nu ook in het Nederlands in de backend (`order::TIME_SLOT_LABELS`).
+- Bestanden: `resources/views/labels/retour-slip.blade.php`, `resources/views/labels/packing-slip.blade.php` (nieuw), `app/Http/Controllers/PackageController.php`, `app/Models/order.php`, `routes/web.php`, `resources/js/pages/packages/show.tsx`, `tests/Feature/SenderTest.php`, `tests/Feature/ReceiverTest.php`.
+
+**Stand aan het eind van de dag:** `composer ci:check` slaagt (opmaak, lint, Pint, PHPStan en 159 tests).

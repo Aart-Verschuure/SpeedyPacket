@@ -59,6 +59,7 @@ Route::middleware(['auth', 'verified', 'two-factor'])->group(function () {
         Route::post('zendingen/{package}/aanmelden', [PackageController::class, 'storeRegistration'])->name('packages.registration.store');
         Route::post('zendingen/{package}/status', [PackageController::class, 'advance'])->name('packages.advance');
         Route::get('zendingen/{package}/label', [PackageController::class, 'label'])->name('packages.label');
+        Route::get('zendingen/{package}/pakbon', [PackageController::class, 'packingSlip'])->name('packages.packing-slip');
     });
 
     // Distributiecentrum: coördinator en magazijnmedewerker.
@@ -85,6 +86,7 @@ Route::middleware(['auth', 'verified', 'two-factor'])->group(function () {
     // Koerier: responsive webapp voor op de telefoon.
     Route::middleware('role:'.role::COURIER)->prefix('koerier')->name('courier.')->group(function () {
         Route::get('/', [CourierController::class, 'index'])->name('index');
+        Route::get('verkeer', [CourierController::class, 'traffic'])->name('traffic');
         Route::get('scannen', [CourierController::class, 'scanner'])->name('scan');
         Route::post('scannen', [CourierController::class, 'scan'])->name('scan.store');
         Route::get('pakketten/{package}', [CourierController::class, 'show'])->name('packages.show');

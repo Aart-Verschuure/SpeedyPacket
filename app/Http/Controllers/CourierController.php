@@ -9,6 +9,7 @@ use App\Models\status;
 use App\Models\User;
 use App\Services\PickupPointService;
 use App\Services\TrafficService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,24 +20,19 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Webapp voor de koerier (telefoon): pakketten, adressen en verkeer in zijn
- * rayon. Hij kan alleen afleveren en afwijkingen melden, niets bewerken.
+ * Webapp voor de koerier (telefoon): pakketten, adressen en (op een eigen
+ * pagina) het verkeer in zijn rayon. Hij kan alleen afleveren en afwijkingen
+ * melden, niets bewerken.
  */
 class CourierController extends Controller
 {
-    public function index(Request $request, TrafficService $traffic): Response
+    /**
+     * Mijn rit: de pakketten die de koerier nog moet bezorgen of naar het
+     * verzamelpunt moet brengen.
+     */
+    public function index(Request $request): Response
     {
-        /** @var User $user */
-        $user = $request->user();
-
-        $packages = package::query()
-            ->with(['status', 'order', 'province'])
-            ->whereHas('trip', fn ($q) => $q->where('courier_id', $user->id))
-            ->whereNull('delivered_at')
-            ->get()
-            // De koerier bepaalt zelf zijn route; we sorteren op postcode als hulpmiddel.
-            ->sortBy(fn (package $p) => $p->order->delivery_postal_code)
-            ->values();
+        $packages = $this->openPackages($request->user());
 
         $map = fn (package $p) => [
             'id' => $p->id,
@@ -49,6 +45,21 @@ class CourierController extends Controller
             'province' => $p->province->name,
         ];
 
+        return Inertia::render('courier/index', [
+            'toDeliver' => $packages->filter(fn (package $p) => $p->step() === status::OUT_FOR_DELIVERY)->map($map)->values(),
+            'toCollectionPoint' => $packages->filter(fn (package $p) => $p->step() === status::TO_COLLECTION_POINT)->map($map)->values(),
+        ]);
+    }
+
+    /**
+     * Verkeersinformatie (NDW) voor het rayon van de koerier, op een eigen pagina.
+     */
+    public function traffic(Request $request, TrafficService $traffic): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $packages = $this->openPackages($user);
+
         // Het rayon van de koerier: eerst de provincies van zijn distributiecentrum,
         // daarna de provincies waar zijn pakketten nog heen moeten.
         $provinces = collect($user->distributionCenter?->provinces->sortBy('name')->pluck('name'))
@@ -57,9 +68,7 @@ class CourierController extends Controller
             ->unique()
             ->values();
 
-        return Inertia::render('courier/index', [
-            'toDeliver' => $packages->filter(fn (package $p) => $p->step() === status::OUT_FOR_DELIVERY)->map($map)->values(),
-            'toCollectionPoint' => $packages->filter(fn (package $p) => $p->step() === status::TO_COLLECTION_POINT)->map($map)->values(),
+        return Inertia::render('courier/traffic', [
             'traffic' => $provinces->map(fn (string $name) => [
                 'province' => $name,
                 // [min lat, max lat, min lon, max lon], zodat de kaart op het rayon kan inzoomen.
@@ -67,6 +76,23 @@ class CourierController extends Controller
                 ...$traffic->incidentsFor($name),
             ])->values(),
         ]);
+    }
+
+    /**
+     * De pakketten op de ritten van de koerier die nog niet zijn afgeleverd.
+     * De koerier bepaalt zelf zijn route; we sorteren op postcode als hulpmiddel.
+     *
+     * @return Collection<int, package>
+     */
+    private function openPackages(User $user): Collection
+    {
+        return package::query()
+            ->with(['status', 'order', 'province'])
+            ->whereHas('trip', fn ($q) => $q->where('courier_id', $user->id))
+            ->whereNull('delivered_at')
+            ->get()
+            ->sortBy(fn (package $p) => $p->order->delivery_postal_code)
+            ->values();
     }
 
     /**

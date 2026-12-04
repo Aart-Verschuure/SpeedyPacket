@@ -33,6 +33,15 @@ class order extends Model
 {
     public const TIME_SLOTS = ['morning', 'afternoon', 'evening'];
 
+    /**
+     * Zelfde teksten als timeSlotLabels in resources/js/lib/packages.ts.
+     */
+    public const TIME_SLOT_LABELS = [
+        'morning' => 'ochtend (08:00 – 12:00)',
+        'afternoon' => 'middag (12:00 – 17:00)',
+        'evening' => 'avond (17:00 – 21:00)',
+    ];
+
     protected $fillable = [
         'user_id',
         'order_date',

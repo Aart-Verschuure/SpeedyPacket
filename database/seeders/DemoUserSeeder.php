@@ -17,6 +17,7 @@ class DemoUserSeeder extends Seeder
     public function run(): void
     {
         $dcUtrecht = distribution_center::query()->where('name', 'DC Utrecht')->first();
+        $dcMiddelburg = distribution_center::query()->where('name', 'DC Middelburg')->first();
 
         $users = [
             // [gebruikersnaam, naam, e-mail, rol, straat, nr, postcode, plaats, distributiecentrum]
@@ -26,13 +27,16 @@ class DemoUserSeeder extends Seeder
             ['boekhandel', 'Boekhandel Het Pakhuis', 'boekhandel@example.com', role::SENDER, 'Damstraat', '21', '1012 JM', 'Amsterdam', null],
             ['coordinator', 'Carla Coördinator', 'coordinator@example.com', role::COORDINATOR, 'Lage Weide', '27', '3542 AB', 'Utrecht', $dcUtrecht],
             ['magazijn', 'Mehmet Magazijn', 'magazijn@example.com', role::WAREHOUSE, 'Lage Weide', '27', '3542 AB', 'Utrecht', $dcUtrecht],
-            ['magazijn2', 'Mila Magazijn', 'magazijn2@example.com', role::WAREHOUSE, 'Lage Weide', '27', '3542 AB', 'Utrecht', $dcUtrecht],
+            ['magazijn2', 'Mila Magazijn', 'magazijn2@example.com', role::WAREHOUSE, 'Arnestein', '12', '4338 PA', 'Middelburg', $dcMiddelburg],
             ['koerier', 'Kees Koerier', 'koerier@example.com', role::COURIER, 'Lage Weide', '27', '3542 AB', 'Utrecht', $dcUtrecht],
+            ['gerrit', 'Gerrit Geluk', 'gerrit@example.com', role::COURIER, 'Arnestein', '12', '4338 PA', 'Middelburg', $dcMiddelburg],
             ['beheerder', 'Bart Beheerder', 'beheerder@example.com', role::ADMIN, 'Goudse Poort', '5', '2803 PS', 'Gouda', null],
         ];
 
         foreach ($users as [$username, $name, $email, $roleName, $street, $number, $postcode, $city, $center]) {
-            $user = User::query()->firstOrNew(['email' => $email]);
+            // Op gebruikersnaam of e-mail, zodat een bestaand account niet dubbel wordt aangemaakt.
+            $user = User::query()->where('username', $username)->orWhere('email', $email)->first()
+                ?? (new User)->forceFill(['email' => $email]);
 
             $user->forceFill([
                 'username' => $user->username ?? $username,

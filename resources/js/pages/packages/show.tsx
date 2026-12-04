@@ -274,6 +274,19 @@ export default function PackagesShow({ package: pkg, can }: Props) {
                                 variant="outline"
                                 className="w-full justify-start"
                             >
+                                <a href={packages.packingSlip.url(pkg.id)}>
+                                    <FileDown />
+                                    Pakbon voor in het pakket
+                                </a>
+                            </Button>
+                        )}
+
+                        {can.printLabel && (
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="w-full justify-start"
+                            >
                                 <a href={retours.slip.url(pkg.id)}>
                                     <FileDown />
                                     Retourbon voor in het pakket

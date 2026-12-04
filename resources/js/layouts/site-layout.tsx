@@ -61,6 +61,7 @@ function navItemsFor(role: Auth['role']): NavLink[] {
             return [
                 { title: 'Mijn rit', href: courier.index() },
                 { title: 'Scannen', href: courier.scan() },
+                { title: 'Verkeersinformatie', href: courier.traffic() },
             ];
         case 'beheerder':
             return [

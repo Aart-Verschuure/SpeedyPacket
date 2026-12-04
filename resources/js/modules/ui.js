@@ -1,0 +1,76 @@
+/*
+ * Kleine hulpjes voor alle pagina's: uitklapmenu's, het telefoonmenu,
+ * meldingen (toasts) en een bevestiging voor knoppen die iets verwijderen.
+ */
+export function initUi() {
+    // Een open uitklapmenu (<details class="dropdown">) sluit bij een klik ernaast.
+    document.addEventListener('click', (event) => {
+        document.querySelectorAll('details.dropdown[open]').forEach((menu) => {
+            if (!menu.contains(event.target)) {
+                menu.removeAttribute('open');
+            }
+        });
+    });
+
+    // data-toggle="#id": klapt een ander element open of dicht.
+    document.querySelectorAll('[data-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const target = document.querySelector(button.dataset.toggle);
+            target?.classList.toggle('hidden');
+            target?.classList.toggle('flex');
+        });
+    });
+
+    // De melding verdwijnt na 5 seconden of met het kruisje.
+    document.querySelectorAll('[data-toast]').forEach((toast) => {
+        const hide = () => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        };
+        toast.querySelector('[data-toast-close]')?.addEventListener('click', hide);
+        setTimeout(hide, 5000);
+    });
+
+    // <form data-confirm="Weet je het zeker?">: eerst bevestigen.
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (!window.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+    });
+
+    // Knoppen niet twee keer laten versturen.
+    document.querySelectorAll('form').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) {
+                return;
+            }
+
+            setTimeout(() => {
+                form.querySelectorAll('button[type="submit"]').forEach((b) => (b.disabled = true));
+            });
+        });
+    });
+
+    // Wachtwoord tonen/verbergen: <button data-password-toggle> naast een veld.
+    document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const input = button.parentElement.querySelector('input');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            button.querySelector('[data-eye]')?.classList.toggle('hidden', show);
+            button.querySelector('[data-eye-off]')?.classList.toggle('hidden', !show);
+        });
+    });
+
+    // Tekst kopiëren: <button data-copy="tekst">.
+    document.querySelectorAll('[data-copy]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            await navigator.clipboard.writeText(button.dataset.copy);
+            const old = button.title;
+            button.title = 'Gekopieerd!';
+            setTimeout(() => (button.title = old), 1500);
+        });
+    });
+}

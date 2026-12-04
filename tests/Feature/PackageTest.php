@@ -139,6 +139,51 @@ class PackageTest extends TestCase
                 ->where('packages.data.0.receiver_name', 'Mijn ontvanger'));
     }
 
+    public function test_the_overview_can_be_filtered_on_delivery_date_and_status(): void
+    {
+        $user = User::factory()->sender()->create();
+        $soon = now()->addDays(2)->format('Y-m-d');
+        $later = now()->addDays(5)->format('Y-m-d');
+
+        $this->createPackage($user, ['receiver_name' => 'Snel', 'desired_delivery_date' => $soon]);
+        $packing = $this->createPackage($user, ['receiver_name' => 'Later', 'desired_delivery_date' => $later]);
+        $this->moveToStep($packing, status::PACKING);
+        $packingId = status::forStep(status::PACKING)->id;
+
+        // De keuzelijst heeft alle statussen, in de volgorde van de fases.
+        $this->actingAs($user)
+            ->get(route('packages.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('statuses', count(status::PHASES))
+                ->where('statuses.0.name', 'Besteld')
+                ->where('statuses.14.name', 'Bezorgd'));
+
+        $this->actingAs($user)
+            ->get(route('packages.index', ['datum' => $soon]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('packages.data', 1)
+                ->where('packages.data.0.receiver_name', 'Snel')
+                ->where('filters.datum', $soon));
+
+        $this->actingAs($user)
+            ->get(route('packages.index', ['status' => $packingId]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('packages.data', 1)
+                ->where('packages.data.0.receiver_name', 'Later')
+                ->where('filters.status', $packingId));
+
+        // Beide filters samen, en een ongeldige datum wordt genegeerd.
+        $this->actingAs($user)
+            ->get(route('packages.index', ['datum' => $soon, 'status' => $packingId]))
+            ->assertInertia(fn (Assert $page) => $page->has('packages.data', 0));
+
+        $this->actingAs($user)
+            ->get(route('packages.index', ['datum' => 'morgen']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('packages.data', 2)
+                ->where('filters.datum', ''));
+    }
+
     public function test_a_user_cannot_see_someone_elses_package(): void
     {
         $owner = User::factory()->sender()->create();

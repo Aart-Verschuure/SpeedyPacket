@@ -111,6 +111,38 @@ class SenderTest extends TestCase
         $this->assertSame($package->tracking_code, package::trackingCodeFrom($package->qrPayload()));
     }
 
+    public function test_the_packing_slip_can_be_downloaded_as_pdf(): void
+    {
+        $package = $this->makePackage($this->sender, $this->receiver);
+
+        $response = $this->actingAs($this->sender)->get(route('packages.packing-slip', $package));
+
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', (string) $response->getContent());
+
+        // Een andere verzender niet, en ook niet voordat het pakket is aangemeld.
+        $this->actingAs(User::factory()->sender()->create())->get(route('packages.packing-slip', $package))->assertForbidden();
+        $unregistered = $this->makePackage($this->sender, $this->receiver, status::ORDERED);
+        $this->actingAs($this->sender)->get(route('packages.packing-slip', $unregistered))->assertForbidden();
+    }
+
+    public function test_the_packing_slip_shows_sender_receiver_and_contents(): void
+    {
+        $package = $this->makePackage($this->sender, $this->receiver)->load(['order', 'sender']);
+
+        $html = view('labels.packing-slip', [
+            'package' => $package,
+            'qr' => 'data:image/svg+xml;base64,',
+            'timeSlot' => 'middag (12:00 – 17:00)',
+            'days' => package::RETOUR_DAYS,
+        ])->render();
+
+        foreach (['PAKBON', $package->package_number, $package->tracking_code, $this->sender->name, $package->order->receiver_name, '3511 CE Utrecht', 'Boek', '3,50 kg', '40 × 30 × 20 cm', 'middag'] as $text) {
+            $this->assertStringContainsString(e($text), $html, "Niet op de pakbon: {$text}");
+        }
+    }
+
     public function test_no_label_before_the_package_is_registered(): void
     {
         $package = $this->makePackage($this->sender, $this->receiver, status::ORDERED);

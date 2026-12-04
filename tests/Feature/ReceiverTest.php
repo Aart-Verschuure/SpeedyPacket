@@ -8,6 +8,7 @@ use App\Models\status;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesPackages;
 use Tests\TestCase;
@@ -203,6 +204,52 @@ class ReceiverTest extends TestCase
 
         // Iemand anders kan de retourbon niet downloaden.
         $this->actingAs(User::factory()->receiver()->create())->get(route('retours.slip', $package))->assertForbidden();
+    }
+
+    public function test_the_retour_slip_has_instructions_reasons_and_a_label(): void
+    {
+        $package = $this->makePackage($this->sender, $this->receiver, status::DELIVERED);
+        $package->forceFill(['delivered_at' => now()->subDays(2)])->save();
+        $package->retour()->create(['requested_at' => now(), 'cost' => 6.95, 'is_paid' => true]);
+        $package->load(['order', 'sender', 'retour']);
+
+        $html = view('labels.retour-slip', [
+            'package' => $package,
+            'returnCode' => 'RT-'.$package->tracking_code,
+            'qr' => 'data:image/svg+xml;base64,',
+            'center' => null,
+            'days' => package::RETOUR_DAYS,
+        ])->render();
+
+        foreach (['RETOURBON', 'RT-'.$package->tracking_code, 'Retourinstructies', 'Reden van retour', 'RETOURLABEL', 'Betaald', '€ 6,95', $this->sender->name, $package->order->receiver_name] as $text) {
+            $this->assertStringContainsString(e($text), $html, "Niet op de retourbon: {$text}");
+        }
+    }
+
+    public function test_the_retour_label_shows_the_date_the_retour_was_requested(): void
+    {
+        $package = $this->makePackage($this->sender, $this->receiver, status::DELIVERED);
+        $package->forceFill(['delivered_at' => now()->subDays(5)])->save();
+
+        $render = fn () => view('labels.retour-slip', [
+            'package' => $package->load(['order', 'sender', 'retour']),
+            'returnCode' => 'RT-'.$package->tracking_code,
+            'qr' => 'data:image/svg+xml;base64,',
+            'center' => null,
+            'days' => package::RETOUR_DAYS,
+        ])->render();
+
+        // Nog niet aangemeld (de bon uit het pakket): een lege regel om in te vullen.
+        $label = Str::after($render(), 'RETOURLABEL');
+        $this->assertStringContainsString('Retour aangemeld op:</strong>', $label);
+        $this->assertStringContainsString('____', $label);
+
+        $package->retour()->create(['requested_at' => '2026-11-28', 'cost' => 6.95, 'is_paid' => false]);
+
+        // Het label om op de doos te plakken heeft de datum van de retouraanmelding.
+        $label = Str::after($render(), 'RETOURLABEL');
+        $this->assertStringContainsString('28 november 2026', $label);
+        $this->assertStringNotContainsString('____', $label);
     }
 
     public function test_the_retour_page_only_lists_delivered_orders(): void
