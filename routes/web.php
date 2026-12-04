@@ -16,7 +16,7 @@ use App\Http\Controllers\UserController;
 use App\Models\role;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::view('/', 'welcome')->name('home');
 
 // Zonder inloggen is er geen informatie te zien. Tweestapsverificatie is
 // verplicht: wie die nog niet heeft ingesteld, moet dat eerst doen.

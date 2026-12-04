@@ -3,11 +3,12 @@
  * alleen de kleine interactieve stukjes die zonder JavaScript niet kunnen.
  */
 import { initAppearance } from './modules/appearance';
-import { initShowIf, initUi } from './modules/ui';
+import { initShowIf, initTogglePairs, initUi } from './modules/ui';
 
 initAppearance();
 initUi();
 initShowIf();
+initTogglePairs();
 
 // Onderdelen die maar op een paar pagina's staan, laden we alleen als ze nodig zijn.
 if (document.querySelector('[data-price-calculator]')) {

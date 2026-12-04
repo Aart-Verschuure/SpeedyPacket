@@ -9,6 +9,7 @@ use App\Models\status;
 use App\Models\User;
 use App\Services\PickupPointService;
 use App\Services\TrafficService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,8 +17,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
  * Webapp voor de koerier (telefoon): pakketten, adressen en (op een eigen
@@ -30,7 +29,7 @@ class CourierController extends Controller
      * Mijn rit: de pakketten die de koerier nog moet bezorgen of naar het
      * verzamelpunt moet brengen.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): View
     {
         $packages = $this->openPackages($request->user());
 
@@ -45,7 +44,7 @@ class CourierController extends Controller
             'province' => $p->province->name,
         ];
 
-        return Inertia::render('courier/index', [
+        return view('courier.index', [
             'toDeliver' => $packages->filter(fn (package $p) => $p->step() === status::OUT_FOR_DELIVERY)->map($map)->values(),
             'toCollectionPoint' => $packages->filter(fn (package $p) => $p->step() === status::TO_COLLECTION_POINT)->map($map)->values(),
         ]);
@@ -54,7 +53,7 @@ class CourierController extends Controller
     /**
      * Verkeersinformatie (NDW) voor het rayon van de koerier, op een eigen pagina.
      */
-    public function traffic(Request $request, TrafficService $traffic): Response
+    public function traffic(Request $request, TrafficService $traffic): View
     {
         /** @var User $user */
         $user = $request->user();
@@ -68,7 +67,7 @@ class CourierController extends Controller
             ->unique()
             ->values();
 
-        return Inertia::render('courier/traffic', [
+        return view('courier.traffic', [
             'traffic' => $provinces->map(fn (string $name) => [
                 'province' => $name,
                 // [min lat, max lat, min lon, max lon], zodat de kaart op het rayon kan inzoomen.
@@ -98,13 +97,13 @@ class CourierController extends Controller
     /**
      * De gegevens van één pakket, met de mogelijkheid om af te leveren.
      */
-    public function show(Request $request, package $package, PickupPointService $pickupPoints): Response
+    public function show(Request $request, package $package, PickupPointService $pickupPoints): View
     {
         Gate::authorize('viewAsCourier', $package);
 
         $package->load(['status', 'order.user', 'deviations']);
 
-        return Inertia::render('courier/show', [
+        return view('courier.show', [
             'package' => [
                 'id' => $package->id,
                 'tracking_code' => $package->tracking_code,
@@ -136,9 +135,9 @@ class CourierController extends Controller
         ]);
     }
 
-    public function scanner(): Response
+    public function scanner(): View
     {
-        return Inertia::render('scan', [
+        return view('scan', [
             'title' => 'Pakket scannen bij aflevering',
             'description' => 'Scan de QR-code op het pakket. Werkt de QR-code niet? Typ dan de trackingcode in.',
             'action' => route('courier.scan.store'),
@@ -192,7 +191,7 @@ class CourierController extends Controller
             $package->advanceTo(status::DELIVERED, $request->user());
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Pakket afgeleverd.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'Pakket afgeleverd.']);
 
         return to_route('courier.index');
     }

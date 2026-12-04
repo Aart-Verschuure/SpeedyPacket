@@ -10,8 +10,8 @@ use App\Models\storage_location;
 use App\Models\task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesPackages;
+use Tests\Support\AssertableView as Assert;
 use Tests\TestCase;
 
 /**
@@ -139,7 +139,7 @@ class DistributionCenterTest extends TestCase
         $this->actingAs($this->warehouse)->get(route('dc.packages.show', $package))->assertOk();
         $this->actingAs($this->warehouse)
             ->get(route('dc.centers.show', ['center' => $this->warehouse->distribution_center_id, 'filter' => 'koerier']))
-            ->assertInertia(fn (Assert $page) => $page->where('packages.data.0.id', $package->id));
+            ->assertView(fn (Assert $page) => $page->where('packages.data.0.id', $package->id));
     }
 
     public function test_a_package_given_to_a_courier_of_another_center_stays_visible(): void
@@ -162,7 +162,7 @@ class DistributionCenterTest extends TestCase
         $this->actingAs($this->warehouse)->get(route('dc.packages.show', $package))->assertOk();
         $this->actingAs($this->warehouse)
             ->get(route('dc.centers.show', ['center' => $this->warehouse->distribution_center_id, 'filter' => 'koerier']))
-            ->assertInertia(fn (Assert $page) => $page->where('packages.data.0.id', $package->id));
+            ->assertView(fn (Assert $page) => $page->where('packages.data.0.id', $package->id));
     }
 
     public function test_only_the_warehouse_employee_may_check_out(): void
@@ -184,7 +184,7 @@ class DistributionCenterTest extends TestCase
         // In de keuzelijst staan alle koeriers, met hun centrum erbij.
         $this->actingAs($this->warehouse)
             ->get(route('dc.packages.show', $package))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->has('couriers', 2)
                 ->where('couriers', fn ($couriers) => collect($couriers)->pluck('id')->sort()->values()->all() === collect([$own->id, $other->id])->sort()->values()->all()
                     && collect($couriers)->firstWhere('id', $other->id)['center'] === 'DC Middelburg'));
@@ -226,7 +226,7 @@ class DistributionCenterTest extends TestCase
 
         $this->actingAs($this->warehouse)
             ->get(route('dc.centers.show', $this->warehouse->distribution_center_id))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->where('center.name', 'DC Utrecht')
                 ->has('centers', 0)
                 ->has('packages.data', 1)
@@ -256,7 +256,7 @@ class DistributionCenterTest extends TestCase
 
         $this->actingAs($this->warehouse)
             ->get(route('dc.centers.show', $this->warehouse->distribution_center_id))
-            ->assertInertia(fn (Assert $page) => $page->has('packages.data', 1));
+            ->assertView(fn (Assert $page) => $page->has('packages.data', 1));
     }
 
     public function test_the_coordinator_can_switch_between_centers(): void
@@ -269,7 +269,7 @@ class DistributionCenterTest extends TestCase
 
         $this->actingAs($this->coordinator)
             ->get(route('dc.centers.show', $zeeland))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->where('center.name', 'DC Middelburg')
                 ->has('centers', distribution_center::query()->count())
                 ->has('packages.data', 1)
@@ -286,7 +286,7 @@ class DistributionCenterTest extends TestCase
 
         $this->actingAs($this->coordinator)
             ->get(route('dc.staff.index'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('dc/staff')
                 ->has('centers', distribution_center::query()->count())
                 ->where('centers', fn ($centers) => collect($centers)->firstWhere('name', 'DC Middelburg')['couriers'] !== null
@@ -331,7 +331,7 @@ class DistributionCenterTest extends TestCase
         $this->actingAs($this->coordinator)
             ->get(route('dc.packages.show', $package))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('dc/show')
                 ->where('package.receiver.email', $receiver->email)
                 ->where('package.receiver.phone', '0611111111')
@@ -376,7 +376,7 @@ class DistributionCenterTest extends TestCase
 
         $this->actingAs($this->warehouse)
             ->get(route('dc.tasks.index'))
-            ->assertInertia(fn (Assert $page) => $page->has('tasks', 1)->where('canCreate', false));
+            ->assertView(fn (Assert $page) => $page->has('tasks', 1)->where('canCreate', false));
 
         $this->actingAs($this->warehouse)->post(route('dc.tasks.complete', $task))->assertRedirect();
         $this->assertNotNull($task->refresh()->completed_at);

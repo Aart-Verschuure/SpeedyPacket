@@ -33,9 +33,6 @@
         'areas' => $traffic->pluck('bounds')->filter()->values(),
     ];
 @endphp
-@push('head')
-    @vite('node_modules/leaflet/dist/leaflet.css')
-@endpush
 <x-layouts.site title="Verkeersinformatie" :breadcrumbs="[['title' => 'Mijn rit', 'url' => route('courier.index')], ['title' => 'Verkeersinformatie', 'url' => route('courier.traffic')]]">
     <div class="mx-auto flex w-full max-w-2xl flex-col gap-6 p-2 sm:p-4">
         <section>

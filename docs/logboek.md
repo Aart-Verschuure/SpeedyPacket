@@ -18,7 +18,27 @@ Wat er per dag aan de code is veranderd, nieuwste dag bovenaan. Per wijziging: w
 - **Oplossing:** opmaak hersteld met `npm run check:fix`; `void` gezet voor de dynamische imports in `resources/js/app.js` en voor `scanFrame()` in `resources/js/modules/scanner.js`. Geen verandering in gedrag.
 - Bestanden: `resources/css/app.css`, `resources/js/app.js`, `resources/js/modules/appearance.js`, `resources/js/modules/price-calculator.js`, `resources/js/modules/ui.js`, `resources/js/modules/scanner.js`, `.gitignore`.
 
-**Stand aan het eind van de dag:** opmaak, lint, TypeScript, Pint, PHPStan en alle 163 tests slagen.
+### 3. Voorkant omgezet van React naar Blade
+
+- **Waarom:** de pagina's waren geschreven in React (TypeScript) en via Inertia aan Laravel gekoppeld. Dat is lastig uit te leggen. Nu is elke pagina een gewone Blade-view (`.blade.php`) die de controller met `view()` teruggeeft. Wat de controller meegeeft, is in de view direct een PHP-variabele.
+- **Pagina's:** alle pagina's staan nu in `resources/views/` met dezelfde mapindeling als de routes (`packages/index.blade.php`, `dc/show.blade.php`, `auth/login.blade.php`, `settings/security.blade.php`, enzovoort). De homepagina is `welcome.blade.php`.
+- **Layouts en onderdelen:** Blade-componenten in `resources/views/components/`: `layouts/base` (de `<head>`), `layouts/site` (menu per rol, gebruikersmenu, kruimelpad), `layouts/auth`, `layouts/settings`, plus kleine onderdelen zoals `<x-icon>`, `<x-status-badge>`, `<x-delivery-fields>` en `<x-toast>`. De Lucide-iconen staan als losse SVG-bestanden in `resources/icons/`.
+- **Formulieren:** gewone HTML-formulieren met `@csrf` en `@method`. Fouten komen uit `$errors` (`<x-input-error>`) en oude invoer uit `old()`. Meldingen gaan via `session()->flash('toast', ...)` in plaats van `Inertia::flash`.
+- **JavaScript:** alleen nog voor wat in de browser moet gebeuren, als kleine modules in `resources/js/modules/`: prijs berekenen, QR-scanner, verkeerskaart, passkeys, de chatbot, weergave (licht/donker) en `ui.js` (menu's, bevestigen voor verwijderen, kopiëren, velden tonen/verbergen). `app.js` laadt een module alleen als de pagina erom vraagt (via een `data-`attribuut).
+- **Tweestapsverificatie:** de instelpagina laat na het aanzetten de QR-code en sleutel direct zien (de server maakt ze). Na een foute code blijft de QR-code staan. Herstelcodes staan in een uitklapblok.
+- **Opgeruimd:** React, Inertia, Wayfinder, TypeScript en de Radix-onderdelen zijn uit `package.json` en `composer.json` gehaald. `HandleInertiaRequests`, `config/inertia.php`, `tsconfig.json`, `resources/views/app.blade.php` en alle `.tsx`/`.ts`-bestanden zijn weg. De controle `npm run types:check` is uit `composer ci:check` gehaald, want er is geen TypeScript meer.
+- **Tests:** `assertInertia` bestaat niet meer. Een kleine hulpklasse `tests/Support/AssertableView.php` doet dezelfde controles op de gegevens van de Blade-view (`component`, `has`, `where`, `missing`), zodat de tests bijna niet hoefden te veranderen. Eén test controleert nu dat `twoFactorEnabled` `false` is als 2FA uitstaat, in plaats van dat de waarde ontbreekt.
+- Bestanden o.a.: alle controllers in `app/Http/Controllers/` (Inertia → `view()`), `app/Providers/FortifyServiceProvider.php`, `app/Http/Controllers/Settings/SecurityController.php`, `app/Http/Middleware/EnsureTwoFactorIsEnabled.php`, `bootstrap/app.php`, `routes/web.php`, `routes/settings.php`, `vite.config.ts`, `package.json`, `composer.json`, `resources/views/**` (nieuw), `resources/js/app.js`, `resources/js/modules/chatbot.js` (nieuw), `resources/js/modules/passkeys.js` (nieuw), `resources/css/app.css`, `app/Support/Format.php`, `config/contact.php`, `tests/Support/AssertableView.php` (nieuw), `tests/TestCase.php` en de feature-tests.
+
+### 4. Beheerder: gebruikers sorteren op gedeactiveerd
+
+- Op de gebruikerspagina van de beheerder staat naast het zoekveld en de rol een keuzelijst "Sorteren": op naam (standaard), **Gedeactiveerd eerst** of **Actief eerst**. Binnen elke groep blijft de volgorde op naam.
+- De keuze staat in de URL (`?sorteer=gedeactiveerd`) en blijft staan bij het bladeren en samen met zoeken en het rolfilter.
+- In de query: `orderByRaw('deactivated_at is null')`. Dat is 0 voor gedeactiveerde en 1 voor actieve accounts, dus gedeactiveerde komen eerst.
+- Nieuwe test die alle drie de volgordes controleert.
+- Bestanden: `app/Http/Controllers/UserController.php`, `resources/views/admin/users/index.blade.php`, `tests/Feature/UserAccessTest.php`.
+
+**Stand aan het eind van de dag:** opmaak, lint, Pint, PHPStan en alle 164 tests slagen.
 
 ---
 

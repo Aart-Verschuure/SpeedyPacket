@@ -3,6 +3,7 @@
  * OpenStreetMap). Een tik op een stip laat zien wat er aan de hand is.
  */
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
 // Zonder rayon: heel Nederland.
 const NETHERLANDS = [

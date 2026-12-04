@@ -9,8 +9,8 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DistributionCenterStaffSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesPackages;
+use Tests\Support\AssertableView as Assert;
 use Tests\TestCase;
 
 /**
@@ -37,11 +37,11 @@ class AdminTest extends TestCase
 
         $this->actingAs($this->admin)
             ->get(route('admin.users.index'))
-            ->assertInertia(fn (Assert $page) => $page->component('admin/users/index')->has('users.data', 3));
+            ->assertView(fn (Assert $page) => $page->component('admin/users/index')->has('users.data', 3));
 
         $this->actingAs($this->admin)
             ->get(route('admin.users.index', ['rol' => role::COURIER]))
-            ->assertInertia(fn (Assert $page) => $page->has('users.data', 1));
+            ->assertView(fn (Assert $page) => $page->has('users.data', 1));
     }
 
     public function test_the_admin_assigns_a_role_and_distribution_center(): void

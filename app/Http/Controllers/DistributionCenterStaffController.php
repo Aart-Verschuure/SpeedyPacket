@@ -5,8 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\distribution_center;
 use App\Models\role;
 use App\Models\User;
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Contracts\View\View;
 
 /**
  * Coördinator: aantal magazijnmedewerkers en koeriers per distributiecentrum.
@@ -14,7 +13,7 @@ use Inertia\Response;
  */
 class DistributionCenterStaffController extends Controller
 {
-    public function index(): Response
+    public function index(): View
     {
         $centers = distribution_center::query()
             ->with(['province', 'employees' => fn ($q) => $q->with('role')->orderBy('name')])
@@ -40,7 +39,7 @@ class DistributionCenterStaffController extends Controller
             ->values()
             ->all();
 
-        return Inertia::render('dc/staff', [
+        return view('dc.staff', [
             'centers' => $centers,
         ]);
     }

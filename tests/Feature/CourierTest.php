@@ -10,8 +10,8 @@ use App\Models\User;
 use App\Services\TrafficService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesPackages;
+use Tests\Support\AssertableView as Assert;
 use Tests\TestCase;
 
 /**
@@ -56,7 +56,7 @@ class CourierTest extends TestCase
 
         $this->actingAs($this->courier)
             ->get(route('courier.index'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('courier/index')
                 ->has('toDeliver', 1)
                 ->where('toDeliver.0.id', $own->id));
@@ -69,11 +69,11 @@ class CourierTest extends TestCase
 
         $this->actingAs($this->courier)
             ->get(route('courier.index'))
-            ->assertInertia(fn (Assert $page) => $page->missing('traffic'));
+            ->assertView(fn (Assert $page) => $page->missing('traffic'));
 
         $this->actingAs($this->courier)
             ->get(route('courier.traffic'))
-            ->assertInertia(fn (Assert $page) => $page->component('courier/traffic')->has('traffic'));
+            ->assertView(fn (Assert $page) => $page->component('courier/traffic')->has('traffic'));
 
         // Alleen voor koeriers.
         $this->actingAs(User::factory()->sender()->create())->get(route('courier.traffic'))->assertForbidden();
@@ -200,7 +200,7 @@ class CourierTest extends TestCase
 
         $this->actingAs($this->courier)
             ->get(route('courier.traffic'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('courier/traffic')
                 ->where('traffic.0.province', 'Utrecht')
                 // De kaart zoomt in op het rayon.
@@ -229,7 +229,7 @@ class CourierTest extends TestCase
         // Zonder pakketten: alleen het eigen rayon. DC Middelburg bedient het zuiden en westen.
         $this->actingAs($this->courier)
             ->get(route('courier.traffic'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->has('traffic', 4)
                 ->where('traffic.0.province', 'Limburg')
                 ->where('traffic.1.province', 'Noord-Brabant')
@@ -241,7 +241,7 @@ class CourierTest extends TestCase
 
         $this->actingAs($this->courier)
             ->get(route('courier.traffic'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->has('traffic', 5)
                 ->where('traffic.0.province', 'Limburg')
                 ->where('traffic.3.province', 'Zuid-Holland')

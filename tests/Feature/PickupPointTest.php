@@ -10,7 +10,7 @@ use Database\Seeders\ProvinceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\AssertableView as Assert;
 use Tests\TestCase;
 
 /**
@@ -76,7 +76,7 @@ class PickupPointTest extends TestCase
 
         $this->actingAs(User::factory()->receiver()->create())
             ->get(route('pickup-points.index', ['postcode' => '3511 az']))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('pickup-points/index')
                 ->where('unavailable', false)
                 ->has('points', 3)
@@ -133,7 +133,7 @@ class PickupPointTest extends TestCase
 
         $this->actingAs(User::factory()->receiver()->create())
             ->get(route('pickup-points.index', ['postcode' => '3511 AZ']))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->where('unavailable', true)
                 ->where('points', null));
     }

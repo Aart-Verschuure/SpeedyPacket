@@ -9,8 +9,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesPackages;
+use Tests\Support\AssertableView as Assert;
 use Tests\TestCase;
 
 /**
@@ -75,7 +75,7 @@ class ReceiverTest extends TestCase
     {
         $this->actingAs($this->receiver)
             ->get(route('orders.create'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('orders/create')
                 ->where('defaults.delivery_street', $this->receiver->street)
                 ->has('senders', 1));
@@ -108,7 +108,7 @@ class ReceiverTest extends TestCase
 
         $this->actingAs($this->receiver)
             ->get(route('orders.index'))
-            ->assertInertia(fn (Assert $page) => $page->has('orders.data', 1)->where('orders.data.0.id', $own->id));
+            ->assertView(fn (Assert $page) => $page->has('orders.data', 1)->where('orders.data.0.id', $own->id));
 
         $this->actingAs($this->receiver)->get(route('orders.show', $other))->assertForbidden();
     }
@@ -260,7 +260,7 @@ class ReceiverTest extends TestCase
 
         $this->actingAs($this->receiver)
             ->get(route('retours.index'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('retours/index')
                 ->has('packages', 1)
                 ->where('packages.0.id', $delivered->id)

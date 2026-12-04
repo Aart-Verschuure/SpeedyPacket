@@ -9,8 +9,8 @@ use App\Models\User;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesPackages;
+use Tests\Support\AssertableView as Assert;
 use Tests\TestCase;
 
 /**
@@ -156,7 +156,7 @@ class SenderTest extends TestCase
 
         $this->actingAs($this->sender)
             ->get(route('packages.show', $package))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('packages/show')
                 ->missing('package.location')
                 ->missing('package.receiver.email')
@@ -193,6 +193,6 @@ class SenderTest extends TestCase
     {
         $this->actingAs($this->sender)
             ->get(route('rates.index'))
-            ->assertInertia(fn (Assert $page) => $page->component('rates')->has('rates', 4));
+            ->assertView(fn (Assert $page) => $page->component('rates')->has('rates', 4));
     }
 }

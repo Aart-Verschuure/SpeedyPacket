@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Support\RoleTwoFactor;
 use Closure;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Laravel\Fortify\Features;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -23,7 +22,7 @@ class EnsureTwoFactorIsEnabled
 
         if ($user !== null && Features::enabled(Features::twoFactorAuthentication()) && ! $user->hasTwoFactorEnabled()
             && ! RoleTwoFactor::adoptFor($user)) {
-            Inertia::flash('toast', [
+            session()->flash('toast', [
                 'type' => 'warning',
                 'message' => 'Stel eerst tweestapsverificatie in. Dat is verplicht voor alle gebruikers.',
             ]);

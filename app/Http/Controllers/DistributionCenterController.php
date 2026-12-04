@@ -13,6 +13,7 @@ use App\Models\storage_location;
 use App\Models\task;
 use App\Models\trip;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,8 +21,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
  * Applicatie van het distributiecentrum. Bij het scannen krijgt een pakket
@@ -70,7 +69,7 @@ class DistributionCenterController extends Controller
      * Eén distributiecentrum met zijn pakketten. De coördinator kan wisselen
      * van centrum, een magazijnmedewerker ziet alleen zijn eigen centrum.
      */
-    public function center(Request $request, distribution_center $center): Response
+    public function center(Request $request, distribution_center $center): View
     {
         /** @var User $user */
         $user = $request->user();
@@ -121,7 +120,7 @@ class DistributionCenterController extends Controller
                 'desired_delivery_date' => $package->order->desired_delivery_date->format('d-m-Y'),
             ]);
 
-        return Inertia::render('dc/index', [
+        return view('dc.index', [
             'center' => [
                 'id' => $center->id,
                 'name' => $center->name,
@@ -143,9 +142,9 @@ class DistributionCenterController extends Controller
      * De scanpagina. Een scanner werkt als toetsenbord; zonder scanner of
      * bij een onleesbare QR-code typ je de code over.
      */
-    public function scanner(): Response
+    public function scanner(): View
     {
-        return Inertia::render('scan', [
+        return view('scan', [
             'title' => 'Pakket scannen',
             'description' => 'Scan de QR-code op het pakket bij binnenkomst. Werkt de scanner of de QR-code niet? Typ dan de trackingcode in.',
             'action' => route('dc.scan.store'),
@@ -178,12 +177,12 @@ class DistributionCenterController extends Controller
         $package->refresh();
 
         if (Gate::denies('viewAsDistributionCenter', $package)) {
-            Inertia::flash('toast', ['type' => 'warning', 'message' => "Pakket {$package->tracking_code} hoort niet bij jouw distributiecentrum."]);
+            session()->flash('toast', ['type' => 'warning', 'message' => "Pakket {$package->tracking_code} hoort niet bij jouw distributiecentrum."]);
 
             return to_route('dc.index');
         }
 
-        Inertia::flash('toast', ['type' => $step === status::ORDERED ? 'warning' : 'success', 'message' => $message]);
+        session()->flash('toast', ['type' => $step === status::ORDERED ? 'warning' : 'success', 'message' => $message]);
 
         return to_route('dc.packages.show', $package);
     }
@@ -191,7 +190,7 @@ class DistributionCenterController extends Controller
     /**
      * Alle informatie over een pakket, met de acties die nu mogelijk zijn.
      */
-    public function show(Request $request, package $package): Response
+    public function show(Request $request, package $package): View
     {
         Gate::authorize('viewAsDistributionCenter', $package);
 
@@ -206,7 +205,7 @@ class DistributionCenterController extends Controller
         $step = $package->step();
         $canCheckout = isset(self::CHECKOUT_STEPS[$step]) && $user->hasRole(role::WAREHOUSE, role::ADMIN);
 
-        return Inertia::render('dc/show', [
+        return view('dc.show', [
             'package' => [
                 'id' => $package->id,
                 'tracking_code' => $package->tracking_code,
@@ -293,7 +292,7 @@ class DistributionCenterController extends Controller
             $package->advanceTo(self::MANUAL_STEPS[$step], $request->user());
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Status bijgewerkt: '.status::PHASES[self::MANUAL_STEPS[$step]]]);
+        session()->flash('toast', ['type' => 'success', 'message' => 'Status bijgewerkt: '.status::PHASES[self::MANUAL_STEPS[$step]]]);
 
         return to_route('dc.packages.show', $package);
     }
@@ -331,7 +330,7 @@ class DistributionCenterController extends Controller
             $package->advanceTo(self::CHECKOUT_STEPS[$step], $request->user());
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Uitgeschreven en meegegeven aan {$courier->name}."]);
+        session()->flash('toast', ['type' => 'success', 'message' => "Uitgeschreven en meegegeven aan {$courier->name}."]);
 
         return to_route('dc.packages.show', $package);
     }
@@ -346,7 +345,7 @@ class DistributionCenterController extends Controller
 
         $package->retour->update(['received_at' => now()]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Retour ontvangen.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'Retour ontvangen.']);
 
         return back();
     }
@@ -361,7 +360,7 @@ class DistributionCenterController extends Controller
 
         $package->retour->update(['returned_at' => now()]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Het retourpakket is teruggestuurd naar de verzender.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'Het retourpakket is teruggestuurd naar de verzender.']);
 
         return back();
     }

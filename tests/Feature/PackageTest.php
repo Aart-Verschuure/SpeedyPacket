@@ -9,7 +9,7 @@ use Database\Seeders\PriceRateSeeder;
 use Database\Seeders\ProvinceSeeder;
 use Database\Seeders\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\AssertableView as Assert;
 use Tests\TestCase;
 
 class PackageTest extends TestCase
@@ -73,7 +73,7 @@ class PackageTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('packages.create', ['gewicht' => 5, 'lengte' => 60, 'breedte' => 40, 'hoogte' => 30]))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('packages/create')
                 ->where('prefill', [
                     'weight_kg' => '5',
@@ -84,7 +84,7 @@ class PackageTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('packages.create', ['gewicht' => 'abc']))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->where('prefill.weight_kg', ''));
     }
 
@@ -133,7 +133,7 @@ class PackageTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('packages.index'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('packages/index')
                 ->has('packages.data', 1)
                 ->where('packages.data.0.receiver_name', 'Mijn ontvanger'));
@@ -153,21 +153,21 @@ class PackageTest extends TestCase
         // De keuzelijst heeft alle statussen, in de volgorde van de fases.
         $this->actingAs($user)
             ->get(route('packages.index'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->has('statuses', count(status::PHASES))
                 ->where('statuses.0.name', 'Besteld')
                 ->where('statuses.14.name', 'Bezorgd'));
 
         $this->actingAs($user)
             ->get(route('packages.index', ['datum' => $soon]))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->has('packages.data', 1)
                 ->where('packages.data.0.receiver_name', 'Snel')
                 ->where('filters.datum', $soon));
 
         $this->actingAs($user)
             ->get(route('packages.index', ['status' => $packingId]))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->has('packages.data', 1)
                 ->where('packages.data.0.receiver_name', 'Later')
                 ->where('filters.status', $packingId));
@@ -175,11 +175,11 @@ class PackageTest extends TestCase
         // Beide filters samen, en een ongeldige datum wordt genegeerd.
         $this->actingAs($user)
             ->get(route('packages.index', ['datum' => $soon, 'status' => $packingId]))
-            ->assertInertia(fn (Assert $page) => $page->has('packages.data', 0));
+            ->assertView(fn (Assert $page) => $page->has('packages.data', 0));
 
         $this->actingAs($user)
             ->get(route('packages.index', ['datum' => 'morgen']))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->has('packages.data', 2)
                 ->where('filters.datum', ''));
     }
@@ -246,7 +246,7 @@ class PackageTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('dashboard'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('dashboard')
                 ->where('stats.total', 2)
                 ->where('stats.delivered', 1)

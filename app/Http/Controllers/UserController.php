@@ -5,11 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\distribution_center;
 use App\Models\role;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
  * Accountbeheer voor de beheerder (alle gebruikers): rol en centrum wijzigen,
@@ -18,10 +17,11 @@ use Inertia\Response;
  */
 class UserController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): View
     {
         $search = trim($request->string('zoek')->toString());
         $roleName = $request->string('rol')->toString();
+        $sort = $request->string('sorteer')->toString();
 
         $users = User::query()
             ->with(['role', 'distributionCenter'])
@@ -36,6 +36,10 @@ class UserController extends Controller
                     ? $q->where(fn ($q) => $q->whereNull('role_id')->orWhereHas('role', fn ($r) => $r->where('name', $roleName)))
                     : $q->whereHas('role', fn ($r) => $r->where('name', $roleName));
             })
+            // Sorteren op gedeactiveerd: "deactivated_at is null" is 0 voor
+            // gedeactiveerde en 1 voor actieve accounts. Daarna op naam.
+            ->when($sort === 'gedeactiveerd', fn ($q) => $q->orderByRaw('deactivated_at is null'))
+            ->when($sort === 'actief', fn ($q) => $q->orderByRaw('deactivated_at is not null'))
             ->orderBy('name')
             ->paginate(20)
             ->withQueryString()
@@ -50,16 +54,16 @@ class UserController extends Controller
                 'active' => $user->isActive(),
             ]);
 
-        return Inertia::render('admin/users/index', [
+        return view('admin.users.index', [
             'users' => $users,
-            'filters' => ['zoek' => $search, 'rol' => $roleName],
+            'filters' => ['zoek' => $search, 'rol' => $roleName, 'sorteer' => $sort],
             'roles' => role::LABELS,
         ]);
     }
 
-    public function edit(Request $request, User $user): Response
+    public function edit(Request $request, User $user): View
     {
-        return Inertia::render('admin/users/edit', [
+        return view('admin.users.edit', [
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -106,7 +110,7 @@ class UserController extends Controller
         $user->distribution_center_id = $validated['distribution_center_id'] ?? null;
         $user->save();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Het account van {$user->name} is bijgewerkt."]);
+        session()->flash('toast', ['type' => 'success', 'message' => "Het account van {$user->name} is bijgewerkt."]);
 
         return to_route('admin.users.index');
     }
@@ -128,7 +132,7 @@ class UserController extends Controller
 
         $user->forceFill(['deactivated_at' => now()])->save();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Het account van {$user->name} is gedeactiveerd."]);
+        session()->flash('toast', ['type' => 'success', 'message' => "Het account van {$user->name} is gedeactiveerd."]);
 
         return back();
     }
@@ -137,7 +141,7 @@ class UserController extends Controller
     {
         $user->forceFill(['deactivated_at' => null])->save();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Het account van {$user->name} is weer actief."]);
+        session()->flash('toast', ['type' => 'success', 'message' => "Het account van {$user->name} is weer actief."]);
 
         return back();
     }
@@ -150,7 +154,7 @@ class UserController extends Controller
     {
         $user->resetTwoFactor();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "De tweestapsverificatie van {$user->name} is gereset."]);
+        session()->flash('toast', ['type' => 'success', 'message' => "De tweestapsverificatie van {$user->name} is gereset."]);
 
         return back();
     }

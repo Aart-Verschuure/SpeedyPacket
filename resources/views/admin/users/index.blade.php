@@ -9,7 +9,7 @@
             <p class="text-sm text-muted-foreground">Alle accounts: ontvangers, verzenders en medewerkers.</p>
         </div>
 
-        <form method="GET" action="{{ route('admin.users.index') }}" class="grid gap-2 sm:grid-cols-[1fr_14rem_auto]">
+        <form method="GET" action="{{ route('admin.users.index') }}" class="grid gap-2 sm:grid-cols-[1fr_14rem_14rem_auto]">
             <div class="relative">
                 <x-icon name="search" class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input name="zoek" value="{{ $filters['zoek'] }}" placeholder="Naam, gebruikersnaam of e-mail" class="input pl-9" aria-label="Zoeken">
@@ -19,6 +19,11 @@
                 @foreach ($roles as $value => $label)
                     <option value="{{ $value }}" @selected($filters['rol'] === $value)>{{ $label }}</option>
                 @endforeach
+            </select>
+            <select name="sorteer" class="select h-9" aria-label="Sorteren">
+                <option value="">Sorteren op naam</option>
+                <option value="gedeactiveerd" @selected($filters['sorteer'] === 'gedeactiveerd')>Gedeactiveerd eerst</option>
+                <option value="actief" @selected($filters['sorteer'] === 'actief')>Actief eerst</option>
             </select>
             <button type="submit" class="btn btn-outline">Zoeken</button>
         </form>

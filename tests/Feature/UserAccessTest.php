@@ -7,8 +7,8 @@ use App\Models\distribution_center;
 use App\Models\status;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesPackages;
+use Tests\Support\AssertableView as Assert;
 use Tests\TestCase;
 
 /**
@@ -28,6 +28,33 @@ class UserAccessTest extends TestCase
         $this->admin = User::factory()->admin()->create();
     }
 
+    public function test_the_admin_can_sort_users_on_deactivated(): void
+    {
+        $active = User::factory()->receiver()->create(['name' => 'Anna Actief']);
+        $inactive = User::factory()->receiver()->create(['name' => 'Zara Gedeactiveerd', 'deactivated_at' => now()]);
+
+        // Standaard op naam: de actieve Anna staat voor de gedeactiveerde Zara.
+        $this->actingAs($this->admin)
+            ->get(route('admin.users.index'))
+            ->assertView(fn (Assert $page) => $page
+                ->where('users.data', fn ($rows) => collect($rows)->search(fn ($row) => $row['id'] === $active->id)
+                    < collect($rows)->search(fn ($row) => $row['id'] === $inactive->id)));
+
+        // Gedeactiveerd eerst: Zara staat bovenaan.
+        $this->actingAs($this->admin)
+            ->get(route('admin.users.index', ['sorteer' => 'gedeactiveerd']))
+            ->assertView(fn (Assert $page) => $page
+                ->where('filters.sorteer', 'gedeactiveerd')
+                ->where('users.data.0.id', $inactive->id)
+                ->where('users.data.0.active', false));
+
+        // Actief eerst: Zara staat weer achteraan.
+        $this->actingAs($this->admin)
+            ->get(route('admin.users.index', ['sorteer' => 'actief']))
+            ->assertView(fn (Assert $page) => $page
+                ->where('users.data', fn ($rows) => collect($rows)->last()['id'] === $inactive->id));
+    }
+
     public function test_the_admin_can_deactivate_and_activate_a_user(): void
     {
         $user = User::factory()->receiver()->create();
@@ -40,7 +67,7 @@ class UserAccessTest extends TestCase
 
         $this->actingAs($this->admin)
             ->get(route('admin.users.index'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->where('users.data', fn ($rows) => collect($rows)->firstWhere('id', $user->id)['active'] === false));
 
         $this->actingAs($this->admin)
@@ -122,7 +149,7 @@ class UserAccessTest extends TestCase
 
         $this->actingAs($warehouse)
             ->get(route('dc.packages.show', $package))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->has('couriers', 1)
                 ->where('couriers.0.id', $active->id));
 

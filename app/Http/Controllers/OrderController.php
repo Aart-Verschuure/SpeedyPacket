@@ -14,13 +14,12 @@ use App\Models\status;
 use App\Models\status_log;
 use App\Models\User;
 use App\Support\Postcode;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
  * De pagina's van de ontvanger: bestellen, bestellingen volgen en het
@@ -31,7 +30,7 @@ class OrderController extends Controller
     /**
      * Overzicht van de bestellingen van de ingelogde ontvanger.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): View
     {
         /** @var User $user */
         $user = $request->user();
@@ -52,19 +51,19 @@ class OrderController extends Controller
                 'is_delivered' => $package->delivered_at !== null,
             ]);
 
-        return Inertia::render('orders/index', ['orders' => $orders]);
+        return view('orders.index', ['orders' => $orders]);
     }
 
     /**
      * Formulier om iets te bestellen. Het adres is al ingevuld met de
      * gegevens van de registratie.
      */
-    public function create(Request $request): Response
+    public function create(Request $request): View
     {
         /** @var User $user */
         $user = $request->user();
 
-        return Inertia::render('orders/create', [
+        return view('orders.create', [
             'senders' => User::query()
                 ->whereHas('role', fn ($q) => $q->where('name', role::SENDER))
                 ->orderBy('name')
@@ -127,7 +126,7 @@ class OrderController extends Controller
 
         TrackingCodeMail::sendFor($package);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Bedankt voor je bestelling! Je krijgt een e-mail met de track & trace-code.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'Bedankt voor je bestelling! Je krijgt een e-mail met de track & trace-code.']);
 
         return to_route('orders.show', $package);
     }
@@ -135,7 +134,7 @@ class OrderController extends Controller
     /**
      * Een bestelling met de track & trace.
      */
-    public function show(Request $request, package $package): Response
+    public function show(Request $request, package $package): View
     {
         Gate::authorize('viewAsReceiver', $package);
 
@@ -144,7 +143,7 @@ class OrderController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        return Inertia::render('orders/show', [
+        return view('orders.show', [
             'package' => [
                 'id' => $package->id,
                 'tracking_code' => $package->tracking_code,
@@ -191,13 +190,13 @@ class OrderController extends Controller
     /**
      * Formulier om het adres of de bezorgdatum te wijzigen.
      */
-    public function edit(package $package): Response
+    public function edit(package $package): View
     {
         Gate::authorize('changeDelivery', $package);
 
         $package->load('order');
 
-        return Inertia::render('orders/edit', [
+        return view('orders.edit', [
             'package' => [
                 'id' => $package->id,
                 'tracking_code' => $package->tracking_code,
@@ -250,7 +249,7 @@ class OrderController extends Controller
             $package->forceFill($changes)->save();
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Je bezorggegevens zijn gewijzigd.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'Je bezorggegevens zijn gewijzigd.']);
 
         return to_route('orders.show', $package);
     }

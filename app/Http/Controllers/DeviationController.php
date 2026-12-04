@@ -8,7 +8,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 
 /**
  * Afwijkingen in het proces vastleggen, door de koerier of het
@@ -33,7 +32,7 @@ class DeviationController extends Controller
             'reported_by' => $request->user()->id,
         ]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'De afwijking is vastgelegd.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'De afwijking is vastgelegd.']);
 
         return back();
     }

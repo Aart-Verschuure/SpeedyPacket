@@ -3,8 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\price_rate;
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Contracts\View\View;
 
 /**
  * De prijstabel, zodat de verzender ziet wat een pakket kost per
@@ -12,9 +11,9 @@ use Inertia\Response;
  */
 class PriceRateController extends Controller
 {
-    public function index(): Response
+    public function index(): View
     {
-        return Inertia::render('rates', [
+        return view('rates', [
             'rates' => price_rate::query()
                 ->orderBy('price')
                 ->get(['id', 'max_weight_kg', 'max_size_cm', 'price']),

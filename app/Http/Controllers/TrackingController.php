@@ -6,9 +6,8 @@ use App\Models\package;
 use App\Models\status;
 use App\Models\status_log;
 use App\Support\Postcode;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class TrackingController extends Controller
 {
@@ -16,7 +15,7 @@ class TrackingController extends Controller
      * Track & trace. Naast de trackingcode zijn ook postcode en huisnummer
      * nodig, anders kan iedereen met een gevonden code het adres zien.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): View
     {
         $code = strtoupper(trim($request->string('code')->toString()));
         $postcode = trim($request->string('postcode')->toString());
@@ -39,7 +38,7 @@ class TrackingController extends Controller
 
         $package = $searched ? $this->find($code, $postcode, $houseNumber) : null;
 
-        return Inertia::render('volgen', [
+        return view('volgen', [
             'code' => $code,
             'postcode' => $postcode,
             'houseNumber' => $houseNumber,

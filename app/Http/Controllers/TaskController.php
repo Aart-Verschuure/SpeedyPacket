@@ -6,14 +6,13 @@ use App\Models\package;
 use App\Models\role;
 use App\Models\task;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
  * De coördinator geeft taken door aan de magazijnmedewerkers. Een
@@ -21,7 +20,7 @@ use Inertia\Response;
  */
 class TaskController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): View
     {
         /** @var User $user */
         $user = $request->user();
@@ -44,7 +43,7 @@ class TaskController extends Controller
                 'can_complete' => $task->completed_at === null && ($task->employee_id === $user->id || $isCoordinator),
             ]);
 
-        return Inertia::render('dc/tasks', [
+        return view('dc.tasks', [
             'tasks' => $tasks,
             'canCreate' => $isCoordinator,
             'employees' => $isCoordinator ? $this->employees()->get(['id', 'name']) : [],
@@ -80,7 +79,7 @@ class TaskController extends Controller
             $task->packages()->attach($packageIds);
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'De taak is doorgegeven.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'De taak is doorgegeven.']);
 
         return to_route('dc.tasks.index');
     }
@@ -98,7 +97,7 @@ class TaskController extends Controller
 
         $task->update(['completed_at' => now()]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Taak afgerond.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'Taak afgerond.']);
 
         return back();
     }

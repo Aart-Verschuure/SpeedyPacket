@@ -7,11 +7,10 @@ use App\Models\package;
 use App\Models\User;
 use App\Support\QrCode;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Inertia\Inertia;
-use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
@@ -23,7 +22,7 @@ class RetourController extends Controller
     /**
      * Bezorgde pakketten van de ontvanger, met of zonder retour.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): View
     {
         /** @var User $user */
         $user = $request->user();
@@ -51,7 +50,7 @@ class RetourController extends Controller
                 ] : null,
             ]);
 
-        return Inertia::render('retours/index', [
+        return view('retours.index', [
             'packages' => $packages,
             'retourDays' => package::RETOUR_DAYS,
         ]);
@@ -70,7 +69,7 @@ class RetourController extends Controller
             'is_paid' => false,
         ]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'De retour is aangemeld. Betaal de retourkosten en print de retourbon.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'De retour is aangemeld. Betaal de retourkosten en print de retourbon.']);
 
         return back();
     }
@@ -87,7 +86,7 @@ class RetourController extends Controller
 
         $package->retour->update(['is_paid' => true]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'De retourkosten zijn betaald.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'De retourkosten zijn betaald.']);
 
         return back();
     }

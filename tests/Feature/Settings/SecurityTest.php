@@ -5,8 +5,8 @@ namespace Tests\Feature\Settings;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
-use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
+use Tests\Support\AssertableView as Assert;
 use Tests\TestCase;
 
 class SecurityTest extends TestCase
@@ -30,7 +30,7 @@ class SecurityTest extends TestCase
         $this->actingAs($user)
             ->withSession(['auth.password_confirmed_at' => time()])
             ->get(route('security.edit'))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('settings/security')
                 ->where('canManagePasskeys', true)
                 ->where('passkeys', [])
@@ -68,12 +68,12 @@ class SecurityTest extends TestCase
             ->withSession(['auth.password_confirmed_at' => time()])
             ->get(route('security.edit'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('settings/security')
                 ->where('canManagePasskeys', false)
                 ->where('passkeys', [])
                 ->where('canManageTwoFactor', false)
-                ->missing('twoFactorEnabled')
+                ->where('twoFactorEnabled', false)
                 ->missing('requiresConfirmation'),
             );
     }

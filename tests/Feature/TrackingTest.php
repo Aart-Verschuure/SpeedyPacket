@@ -8,7 +8,7 @@ use Database\Seeders\PriceRateSeeder;
 use Database\Seeders\ProvinceSeeder;
 use Database\Seeders\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\AssertableView as Assert;
 use Tests\TestCase;
 
 class TrackingTest extends TestCase
@@ -55,7 +55,7 @@ class TrackingTest extends TestCase
     {
         $this->actingAs($this->user)
             ->get(route('volgen', ['code' => strtolower($this->package->tracking_code), 'postcode' => '1012ab', 'huisnummer' => '12']))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->component('volgen')
                 ->where('package.tracking_code', $this->package->tracking_code)
                 ->where('package.city', 'Amsterdam')
@@ -66,7 +66,7 @@ class TrackingTest extends TestCase
     {
         $this->actingAs($this->user)
             ->get(route('volgen', ['code' => $this->package->tracking_code, 'postcode' => '9999 ZZ', 'huisnummer' => '12']))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertView(fn (Assert $page) => $page
                 ->where('searched', true)
                 ->where('package', null));
     }
@@ -75,7 +75,7 @@ class TrackingTest extends TestCase
     {
         $this->actingAs($this->user)
             ->get(route('volgen', ['code' => 'SP000000000000', 'postcode' => '1012 AB', 'huisnummer' => '12']))
-            ->assertInertia(fn (Assert $page) => $page->where('package', null));
+            ->assertView(fn (Assert $page) => $page->where('package', null));
     }
 
     public function test_the_postcode_is_required(): void

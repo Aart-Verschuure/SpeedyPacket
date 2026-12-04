@@ -45,14 +45,13 @@ export function initUi() {
     // Knoppen niet twee keer laten versturen.
     document.querySelectorAll('form').forEach((form) => {
         form.addEventListener('submit', (event) => {
-            if (event.defaultPrevented) {
-                return;
-            }
-
+            // Pas na de andere scripts kijken: die kunnen het versturen nog tegenhouden.
             setTimeout(() => {
-                form.querySelectorAll('button[type="submit"]').forEach(
-                    (b) => (b.disabled = true),
-                );
+                if (!event.defaultPrevented) {
+                    form.querySelectorAll('button[type="submit"]').forEach(
+                        (b) => (b.disabled = true),
+                    );
+                }
             });
         });
     });
@@ -105,4 +104,23 @@ export function initShowIf() {
 
     document.addEventListener('change', update);
     update();
+}
+
+/*
+ * <button data-toggle-pair="#a,#b">: wisselt tussen twee blokken (de ene
+ * zichtbaar, de andere verborgen), bijvoorbeeld code of herstelcode.
+ */
+export function initTogglePairs() {
+    document.querySelectorAll('[data-toggle-pair]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const blocks = button.dataset.togglePair
+                .split(',')
+                .map((s) => document.querySelector(s));
+            blocks.forEach((block) => block?.classList.toggle('hidden'));
+            blocks
+                .find((block) => !block.classList.contains('hidden'))
+                ?.querySelector('input:not([type=hidden])')
+                ?.focus();
+        });
+    });
 }

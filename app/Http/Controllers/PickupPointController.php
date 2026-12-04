@@ -5,16 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\pickup_point;
 use App\Services\PickupPointService;
 use App\Support\Postcode;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class PickupPointController extends Controller
 {
     /**
      * Zoek ophaalpunten in de buurt van een postcode.
      */
-    public function index(Request $request, PickupPointService $service): Response
+    public function index(Request $request, PickupPointService $service): View
     {
         $postcode = trim($request->string('postcode')->toString());
         $points = null;
@@ -40,7 +39,7 @@ class PickupPointController extends Controller
             ]);
         }
 
-        return Inertia::render('pickup-points/index', [
+        return view('pickup-points.index', [
             'postcode' => $postcode,
             'points' => $points,
             'unavailable' => $unavailable,

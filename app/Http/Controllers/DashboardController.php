@@ -5,11 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\package;
 use App\Models\role;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class DashboardController extends Controller
 {
@@ -17,7 +16,7 @@ class DashboardController extends Controller
      * Het overzicht na het inloggen. Elke rol komt op de pagina waar hij
      * het meest mee werkt.
      */
-    public function __invoke(Request $request): Response|RedirectResponse
+    public function __invoke(Request $request): View|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -34,12 +33,12 @@ class DashboardController extends Controller
     /**
      * Dashboard van de verzender: zijn aangemelde pakketten.
      */
-    private function sender(User $user): Response
+    private function sender(User $user): View
     {
         $total = $user->packages()->count();
         $delivered = $user->packages()->whereNotNull('delivered_at')->count();
 
-        return Inertia::render('dashboard', [
+        return view('dashboard', [
             'role' => role::SENDER,
             'stats' => [
                 'total' => $total,
@@ -55,13 +54,13 @@ class DashboardController extends Controller
     /**
      * Dashboard van de ontvanger: zijn bestellingen.
      */
-    private function receiver(User $user): Response
+    private function receiver(User $user): View
     {
         $query = fn () => package::query()->whereHas('order', fn ($q) => $q->where('user_id', $user->id));
         $total = $query()->count();
         $delivered = $query()->whereNotNull('delivered_at')->count();
 
-        return Inertia::render('dashboard', [
+        return view('dashboard', [
             'role' => role::RECEIVER,
             'stats' => [
                 'total' => $total,

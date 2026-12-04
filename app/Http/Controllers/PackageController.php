@@ -23,8 +23,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Inertia\Inertia;
-use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
@@ -36,7 +34,7 @@ class PackageController extends Controller
     /**
      * Overzicht van alle zendingen van de ingelogde verzender.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): View
     {
         /** @var User $user */
         $user = $request->user();
@@ -64,7 +62,7 @@ class PackageController extends Controller
             ->withQueryString()
             ->through(fn (package $package) => $this->summary($package));
 
-        return Inertia::render('packages/index', [
+        return view('packages.index', [
             'packages' => $packages,
             'search' => $search,
             'filters' => ['datum' => $date, 'status' => $statusId],
@@ -81,12 +79,12 @@ class PackageController extends Controller
     /**
      * Formulier om een nieuw pakket aan te melden.
      */
-    public function create(Request $request): Response
+    public function create(Request $request): View
     {
         /** @var User $user */
         $user = $request->user();
 
-        return Inertia::render('packages/create', [
+        return view('packages.create', [
             'rates' => $this->rates(),
             'sender' => [
                 'name' => $user->name,
@@ -176,7 +174,7 @@ class PackageController extends Controller
 
         TrackingCodeMail::sendFor($package);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Je pakket is aangemeld. Trackingcode: '.$package->tracking_code]);
+        session()->flash('toast', ['type' => 'success', 'message' => 'Je pakket is aangemeld. Trackingcode: '.$package->tracking_code]);
 
         return to_route('packages.show', $package);
     }
@@ -184,7 +182,7 @@ class PackageController extends Controller
     /**
      * Detailpagina van een zending met de statusgeschiedenis.
      */
-    public function show(Request $request, package $package): Response
+    public function show(Request $request, package $package): View
     {
         Gate::authorize('view', $package);
 
@@ -194,7 +192,7 @@ class PackageController extends Controller
         $user = $request->user();
         $step = $package->step();
 
-        return Inertia::render('packages/show', [
+        return view('packages.show', [
             'package' => [
                 ...$this->summary($package),
                 'package_number' => $package->package_number,
@@ -236,13 +234,13 @@ class PackageController extends Controller
     /**
      * Formulier om de ontvanger of bezorging van een zending te wijzigen.
      */
-    public function edit(package $package): Response
+    public function edit(package $package): View
     {
         Gate::authorize('update', $package);
 
         $package->load('order');
 
-        return Inertia::render('packages/edit', [
+        return view('packages.edit', [
             'package' => [
                 'id' => $package->id,
                 'tracking_code' => $package->tracking_code,
@@ -275,7 +273,7 @@ class PackageController extends Controller
             ]);
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'De zending is gewijzigd.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'De zending is gewijzigd.']);
 
         return to_route('packages.show', $package);
     }
@@ -290,7 +288,7 @@ class PackageController extends Controller
         // Het verwijderen van de bestelling verwijdert ook het pakket en de statuslogs.
         $package->order->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'De zending is geannuleerd.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'De zending is geannuleerd.']);
 
         return to_route('packages.index');
     }
@@ -299,13 +297,13 @@ class PackageController extends Controller
      * Formulier om een bestelling van een ontvanger aan te melden: de
      * verzender vult gewicht en afmetingen in.
      */
-    public function createRegistration(package $package): Response
+    public function createRegistration(package $package): View
     {
         Gate::authorize('register', $package);
 
         $package->load('order');
 
-        return Inertia::render('packages/register', [
+        return view('packages.register', [
             'package' => [
                 'id' => $package->id,
                 'tracking_code' => $package->tracking_code,
@@ -335,7 +333,7 @@ class PackageController extends Controller
             $package->advanceTo(status::REGISTERED, $request->user());
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Het pakket is aangemeld. Print nu het verzendlabel.']);
+        session()->flash('toast', ['type' => 'success', 'message' => 'Het pakket is aangemeld. Print nu het verzendlabel.']);
 
         return to_route('packages.show', $package);
     }
@@ -350,7 +348,7 @@ class PackageController extends Controller
 
         $package->advanceTo($package->step() + 1, $request->user());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Status bijgewerkt: '.$package->status->phase]);
+        session()->flash('toast', ['type' => 'success', 'message' => 'Status bijgewerkt: '.$package->status->phase]);
 
         return to_route('packages.show', $package);
     }

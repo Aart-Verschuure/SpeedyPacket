@@ -5,10 +5,9 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
-use Inertia\Inertia;
-use Inertia\Response;
 use Laravel\Fortify\Features;
 
 class SecurityController extends Controller
@@ -16,7 +15,7 @@ class SecurityController extends Controller
     /**
      * Show the user's security settings page.
      */
-    public function edit(TwoFactorAuthenticationRequest $request): Response
+    public function edit(TwoFactorAuthenticationRequest $request): View
     {
         $props = [
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
@@ -40,14 +39,37 @@ class SecurityController extends Controller
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ];
 
-        if (Features::canManageTwoFactorAuthentication()) {
-            $request->ensureStateIsValid();
+        $props['twoFactorEnabled'] = false;
+        $props['setup'] = null;
+        $props['recoveryCodes'] = [];
 
-            $props['twoFactorEnabled'] = $request->user()->hasEnabledTwoFactorAuthentication();
+        if (Features::canManageTwoFactorAuthentication()) {
+            $user = $request->user();
+
+            // Na een foute bevestigingscode (errors in de sessie) de half ingestelde
+            // tweestapsverificatie laten staan, zodat de QR-code blijft zichtbaar.
+            if (! session()->has('errors')) {
+                $request->ensureStateIsValid();
+                $user->refresh();
+            }
+
+            $props['twoFactorEnabled'] = $user->hasEnabledTwoFactorAuthentication();
             $props['requiresConfirmation'] = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm');
+
+            // Net aangezet maar nog niet bevestigd: QR-code en sleutel tonen.
+            if ($user->two_factor_secret && ! $user->two_factor_confirmed_at) {
+                $props['setup'] = [
+                    'qr' => $user->twoFactorQrCodeSvg(),
+                    'key' => decrypt($user->two_factor_secret),
+                ];
+            }
+
+            if ($props['twoFactorEnabled']) {
+                $props['recoveryCodes'] = $user->recoveryCodes();
+            }
         }
 
-        return Inertia::render('settings/security', $props);
+        return view('settings.security', $props);
     }
 
     /**
@@ -59,7 +81,7 @@ class SecurityController extends Controller
             'password' => $request->password,
         ]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
+        session()->flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 
         return back();
     }
