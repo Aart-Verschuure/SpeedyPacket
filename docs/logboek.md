@@ -4,6 +4,24 @@ Wat er per dag aan de code is veranderd, nieuwste dag bovenaan. Per wijziging: w
 
 ---
 
+## 4 december 2026
+
+### 1. Code ingeleverd op GitHub (opdracht 3.2)
+
+- Alle wijzigingen gecommit en naar `main` gepusht op https://github.com/Aart-Verschuure/SpeedyPacket.
+- `~$*` (tijdelijke Word-lockbestanden) toegevoegd aan `.gitignore`.
+- Nieuw document `docs/opdracht-3.2-code-archivering.docx`: hoe de code gearchiveerd is en waar die te vinden is.
+
+### 2. CI weer groen na het inleveren
+
+- **Probleem:** de GitHub Actions-check faalde op opmaak (`resources/css/app.css` en drie modules in `resources/js/modules/`) en op lint-waarschuwingen over promises zonder afhandeling.
+- **Oplossing:** opmaak hersteld met `npm run check:fix`; `void` gezet voor de dynamische imports in `resources/js/app.js` en voor `scanFrame()` in `resources/js/modules/scanner.js`. Geen verandering in gedrag.
+- Bestanden: `resources/css/app.css`, `resources/js/app.js`, `resources/js/modules/appearance.js`, `resources/js/modules/price-calculator.js`, `resources/js/modules/ui.js`, `resources/js/modules/scanner.js`, `.gitignore`.
+
+**Stand aan het eind van de dag:** opmaak, lint, TypeScript, Pint, PHPStan en alle 163 tests slagen.
+
+---
+
 ## 3 december 2026
 
 ### 1. Bug: "This action is unauthorized" na uitschrijven aan een koerier

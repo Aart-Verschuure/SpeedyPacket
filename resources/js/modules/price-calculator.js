@@ -10,13 +10,20 @@ function findRate(rates, weight, length, width, height) {
 
     return (
         rates
-            .filter((r) => Number(r.max_weight_kg) >= weight && r.max_size_cm >= longestSide)
+            .filter(
+                (r) =>
+                    Number(r.max_weight_kg) >= weight &&
+                    r.max_size_cm >= longestSide,
+            )
             .sort((a, b) => Number(a.price) - Number(b.price))[0] ?? null
     );
 }
 
 function formatPrice(price) {
-    return Number(price).toLocaleString('nl-NL', { style: 'currency', currency: 'EUR' });
+    return Number(price).toLocaleString('nl-NL', {
+        style: 'currency',
+        currency: 'EUR',
+    });
 }
 
 export function initPriceCalculator() {
@@ -24,13 +31,25 @@ export function initPriceCalculator() {
         const rates = JSON.parse(form.dataset.rates);
 
         const update = () => {
-            const values = fields.map((name) => form.querySelector(`[name="${name}"]`)?.value ?? '');
+            const values = fields.map(
+                (name) => form.querySelector(`[name="${name}"]`)?.value ?? '',
+            );
             const filledIn = values.every((v) => v !== '');
-            const rate = filledIn ? findRate(rates, ...values.map(Number)) : null;
+            const rate = filledIn
+                ? findRate(rates, ...values.map(Number))
+                : null;
 
-            form.querySelector('[data-price]').textContent = rate ? formatPrice(rate.price) : '–';
-            form.querySelector('[data-price-too-big]')?.classList.toggle('hidden', !filledIn || rate !== null);
-            form.querySelector('[data-price-empty]')?.classList.toggle('hidden', filledIn);
+            form.querySelector('[data-price]').textContent = rate
+                ? formatPrice(rate.price)
+                : '–';
+            form.querySelector('[data-price-too-big]')?.classList.toggle(
+                'hidden',
+                !filledIn || rate !== null,
+            );
+            form.querySelector('[data-price-empty]')?.classList.toggle(
+                'hidden',
+                filledIn,
+            );
         };
 
         form.addEventListener('input', update);

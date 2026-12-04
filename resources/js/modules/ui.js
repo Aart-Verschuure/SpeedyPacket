@@ -27,7 +27,9 @@ export function initUi() {
             toast.style.opacity = '0';
             setTimeout(() => toast.remove(), 300);
         };
-        toast.querySelector('[data-toast-close]')?.addEventListener('click', hide);
+        toast
+            .querySelector('[data-toast-close]')
+            ?.addEventListener('click', hide);
         setTimeout(hide, 5000);
     });
 
@@ -48,7 +50,9 @@ export function initUi() {
             }
 
             setTimeout(() => {
-                form.querySelectorAll('button[type="submit"]').forEach((b) => (b.disabled = true));
+                form.querySelectorAll('button[type="submit"]').forEach(
+                    (b) => (b.disabled = true),
+                );
             });
         });
     });
@@ -59,8 +63,12 @@ export function initUi() {
             const input = button.parentElement.querySelector('input');
             const show = input.type === 'password';
             input.type = show ? 'text' : 'password';
-            button.querySelector('[data-eye]')?.classList.toggle('hidden', show);
-            button.querySelector('[data-eye-off]')?.classList.toggle('hidden', !show);
+            button
+                .querySelector('[data-eye]')
+                ?.classList.toggle('hidden', show);
+            button
+                .querySelector('[data-eye-off]')
+                ?.classList.toggle('hidden', !show);
         });
     });
 
@@ -73,4 +81,28 @@ export function initUi() {
             setTimeout(() => (button.title = old), 1500);
         });
     });
+}
+
+/*
+ * <div data-show-if="delivered_to=neighbor">: alleen tonen als die keuze
+ * aangevinkt is. Velden in een verborgen blok worden uitgezet, zodat ze niet
+ * worden meegestuurd en "verplicht" geen probleem geeft.
+ */
+export function initShowIf() {
+    const blocks = document.querySelectorAll('[data-show-if]');
+
+    const update = () => {
+        blocks.forEach((block) => {
+            const [name, value] = block.dataset.showIf.split('=');
+            const checked = document.querySelector(`[name="${name}"]:checked`);
+            const visible = checked?.value === value;
+            block.classList.toggle('hidden', !visible);
+            block
+                .querySelectorAll('input, select, textarea')
+                .forEach((field) => (field.disabled = !visible));
+        });
+    };
+
+    document.addEventListener('change', update);
+    update();
 }

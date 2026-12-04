@@ -9,14 +9,17 @@ function current() {
 }
 
 function apply(appearance) {
-    const dark = appearance === 'dark' || (appearance === 'system' && media.matches);
+    const dark =
+        appearance === 'dark' || (appearance === 'system' && media.matches);
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
 
     // Vinkje bij de gekozen optie in het menu en op de instellingenpagina.
     document.querySelectorAll('[data-appearance]').forEach((button) => {
         const active = button.dataset.appearance === appearance;
-        button.querySelector('[data-appearance-check]')?.classList.toggle('hidden', !active);
+        button
+            .querySelector('[data-appearance-check]')
+            ?.classList.toggle('hidden', !active);
         button.classList.toggle('is-active', active);
         button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
