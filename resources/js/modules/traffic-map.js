@@ -26,15 +26,24 @@ export function initTrafficMaps() {
         const bounds =
             areas.length > 0
                 ? [
-                      [Math.min(...areas.map((a) => a[0])), Math.min(...areas.map((a) => a[2]))],
-                      [Math.max(...areas.map((a) => a[1])), Math.max(...areas.map((a) => a[3]))],
+                      [
+                          Math.min(...areas.map((a) => a[0])),
+                          Math.min(...areas.map((a) => a[2])),
+                      ],
+                      [
+                          Math.max(...areas.map((a) => a[1])),
+                          Math.max(...areas.map((a) => a[3])),
+                      ],
                   ]
                 : NETHERLANDS;
 
-        const map = L.map(element, { scrollWheelZoom: false }).fitBounds(bounds);
+        const map = L.map(element, { scrollWheelZoom: false }).fitBounds(
+            bounds,
+        );
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · verkeer: NDW',
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · verkeer: NDW',
         }).addTo(map);
 
         incidents.forEach((incident) => {
